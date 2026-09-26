@@ -10,7 +10,7 @@
 
 <div class="card-grid">
 {{range .Automations}}
-  <div class="card automation-card">
+  <a class="card automation-card" href="/automations/{{.ID}}/edit">
     <div class="automation-card-top">
       {{if .ThumbnailURL}}
       <img class="automation-thumb" src="{{.ThumbnailURL}}" alt="{{.Title}}" loading="lazy">
@@ -21,11 +21,10 @@
       </div>
       <span class="badge {{if .Active}}badge-success{{else}}badge-muted{{end}}">{{if .Active}}Aktif{{else}}Pasif{{end}}</span>
       <div class="card-menu">
-        <button type="button" class="card-menu-btn" aria-label="Aksiyonlar">&#8942;</button>
+        <button type="button" class="card-menu-btn" aria-label="Aksiyonlar" onclick="event.preventDefault();event.stopPropagation()">&#8942;</button>
         <div class="card-menu-dropdown" hidden>
-          <a href="/automations/{{.ID}}/edit">Düzenle</a>
           <form method="post" action="/automations/{{.ID}}/delete" data-confirm="Bu otomasyonu silmek istediğine emin misin?">
-            <button type="submit">Sil</button>
+            <button type="submit" onclick="event.stopPropagation()">Sil</button>
           </form>
         </div>
       </div>
@@ -37,7 +36,7 @@
         <span class="stat-label">Gönderim</span>
       </div>
     </div>
-  </div>
+  </a>
 {{end}}
 </div>
 {{end}}
