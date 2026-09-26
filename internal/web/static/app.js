@@ -1,0 +1,140 @@
+(function () {
+  "use strict";
+
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      if (!window.confirm(form.dataset.confirm)) {
+        e.preventDefault();
+      }
+    });
+  });
+
+  var variantList = document.getElementById("variant-list");
+  var addVariantBtn = document.getElementById("add-variant");
+  var MAX_VARIANTS = 3;
+
+  function makeVariantRow(value) {
+    var row = document.createElement("div");
+    row.className = "variant-row";
+
+    var input = document.createElement("input");
+    input.type = "text";
+    input.name = "reply_variant";
+    input.required = true;
+    input.value = value || "";
+
+    var removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "btn btn-danger btn-small remove-variant";
+    removeBtn.textContent = "Kaldır";
+
+    row.appendChild(input);
+    row.appendChild(removeBtn);
+    return row;
+  }
+
+  function updateAddVariantVisibility() {
+    if (!variantList || !addVariantBtn) return;
+    addVariantBtn.hidden = variantList.children.length >= MAX_VARIANTS;
+  }
+
+  if (variantList) {
+    variantList.addEventListener("click", function (e) {
+      if (e.target.classList.contains("remove-variant")) {
+        if (variantList.children.length > 1) {
+          e.target.closest(".variant-row").remove();
+          updateAddVariantVisibility();
+        }
+      }
+    });
+  }
+
+  if (addVariantBtn) {
+    addVariantBtn.addEventListener("click", function () {
+      if (variantList.children.length < MAX_VARIANTS) {
+        variantList.appendChild(makeVariantRow(""));
+        updateAddVariantVisibility();
+      }
+    });
+    updateAddVariantVisibility();
+  }
+
+  var mediaPicker = document.getElementById("media-picker");
+  var mediaIdInput = document.getElementById("media-id-input");
+  var loadMoreBtn = document.getElementById("load-more-media");
+
+  if (mediaPicker && mediaIdInput) {
+    var nextCursor = "";
+
+    function renderMediaItems(items, append) {
+      if (!append) {
+        mediaPicker.innerHTML = "";
+      }
+      if (items.length === 0 && !append) {
+        mediaPicker.innerHTML = '<p class="hint">Gösterilecek post bulunamadı.</p>';
+        return;
+      }
+      items.forEach(function (item) {
+        var el = document.createElement("div");
+        el.className = "media-item";
+        el.dataset.id = item.id;
+        if (item.id === mediaIdInput.value) {
+          el.classList.add("selected");
+        }
+
+        var thumb = item.thumbnail_url || item.media_url;
+        if (thumb) {
+          var img = document.createElement("img");
+          img.src = thumb;
+          img.alt = item.caption || item.id;
+          el.appendChild(img);
+        }
+
+        var caption = document.createElement("div");
+        caption.className = "media-caption";
+        caption.textContent = (item.caption || item.id).slice(0, 60);
+        el.appendChild(caption);
+
+        el.addEventListener("click", function () {
+          mediaPicker.querySelectorAll(".media-item.selected").forEach(function (sel) {
+            sel.classList.remove("selected");
+          });
+          el.classList.add("selected");
+          mediaIdInput.value = item.id;
+        });
+
+        mediaPicker.appendChild(el);
+      });
+    }
+
+    function loadMedia(after, append) {
+      var url = "/api/media" + (after ? "?after=" + encodeURIComponent(after) : "");
+      fetch(url)
+        .then(function (res) {
+          if (!res.ok) throw new Error("failed to load media");
+          return res.json();
+        })
+        .then(function (body) {
+          var data = body.data || {};
+          renderMediaItems(data.items || [], append);
+          nextCursor = data.next_cursor || "";
+          if (loadMoreBtn) {
+            loadMoreBtn.hidden = !nextCursor;
+          }
+        })
+        .catch(function () {
+          if (!append) {
+            mediaPicker.innerHTML = '<p class="hint">Postlar yüklenemedi. Instagram API bağlantısını kontrol et.</p>';
+          }
+        });
+    }
+
+    loadMedia("", false);
+
+    if (loadMoreBtn) {
+      loadMoreBtn.addEventListener("click", function () {
+        loadMedia(nextCursor, true);
+      });
+    }
+  }
+})();

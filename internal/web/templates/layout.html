@@ -1,0 +1,26 @@
+{{define "layout"}}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IG Automation</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/automations">IG Automation</a>
+    <nav>
+      <a href="/automations">Otomasyonlar</a>
+      <a href="/comments">Yorum Kaydı</a>
+    </nav>
+  </div>
+</header>
+<main class="container">
+{{template "content" .}}
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
+{{end}}

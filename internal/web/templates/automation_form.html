@@ -1,0 +1,60 @@
+{{define "content"}}
+<div class="page-header">
+  <h1>{{if .IsEdit}}Otomasyonu Düzenle{{else}}Yeni Otomasyon{{end}}</h1>
+</div>
+
+{{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+
+<form method="post" action="{{if .IsEdit}}/automations/{{.ID}}/edit{{else}}/automations/new{{end}}" class="form">
+  <div class="form-group">
+    <label>Bağlı Post (Media ID)</label>
+    {{if .IsEdit}}
+      <input type="text" name="media_id" value="{{.Input.MediaID}}" required>
+      <p class="hint">Post bağlantısı oluşturulduktan sonra değiştirilemez — gerekirse yeni otomasyon oluştur.</p>
+    {{else}}
+      <input type="hidden" name="media_id" id="media-id-input" value="{{.Input.MediaID}}" required>
+      <div id="media-picker" class="media-grid"><p class="hint">Postlar yükleniyor...</p></div>
+      <button type="button" id="load-more-media" class="btn btn-secondary btn-small" hidden>Daha fazla yükle</button>
+    {{end}}
+  </div>
+
+  <div class="form-group">
+    <label>Anahtar Kelimeler (virgülle ayır, boş bırakırsan her yoruma tetiklenir)</label>
+    <input type="text" name="keywords" value="{{join .Input.Keywords ", "}}" placeholder="fiyat, price">
+  </div>
+
+  <div class="form-group">
+    <label>DM Mesajı</label>
+    <textarea name="dm_message" rows="3" required>{{.Input.DMMessage}}</textarea>
+  </div>
+
+  <div class="form-group">
+    <label>Yanıt Varyantları (1-3 adet)</label>
+    <div id="variant-list">
+      {{if .Input.ReplyVariants}}
+        {{range .Input.ReplyVariants}}
+        <div class="variant-row">
+          <input type="text" name="reply_variant" value="{{.}}" required>
+          <button type="button" class="btn btn-danger btn-small remove-variant">Kaldır</button>
+        </div>
+        {{end}}
+      {{else}}
+        <div class="variant-row">
+          <input type="text" name="reply_variant" required>
+          <button type="button" class="btn btn-danger btn-small remove-variant">Kaldır</button>
+        </div>
+      {{end}}
+    </div>
+    <button type="button" id="add-variant" class="btn btn-secondary btn-small">+ Varyant Ekle</button>
+  </div>
+
+  <div class="form-group form-check">
+    <label><input type="checkbox" name="active" {{if .Input.Active}}checked{{end}}> Aktif</label>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a class="btn btn-secondary" href="/automations">İptal</a>
+  </div>
+</form>
+{{end}}

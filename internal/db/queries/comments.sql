@@ -1,0 +1,24 @@
+-- name: ClaimComment :one
+INSERT INTO comments (ig_comment_id, media_id, commenter_ig_user_id, comment_text, comment_created_at)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (ig_comment_id) DO NOTHING
+RETURNING *;
+
+-- name: GetCommentByIGCommentID :one
+SELECT * FROM comments WHERE ig_comment_id = $1;
+
+-- name: SetMatchedAutomation :exec
+UPDATE comments SET matched_automation_id = $2 WHERE id = $1;
+
+-- name: ListRecentCommentsWithOutcomes :many
+SELECT
+    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.comment_text,
+    c.matched_automation_id, c.received_at, c.comment_created_at,
+    pr.status AS public_reply_status, pr.error_detail AS public_reply_error,
+    dm.status AS dm_status, dm.error_detail AS dm_error
+FROM comments c
+LEFT JOIN reply_log pr ON pr.comment_id = c.id AND pr.channel = 'public_reply'
+LEFT JOIN reply_log dm ON dm.comment_id = c.id AND dm.channel = 'dm'
+WHERE c.received_at < sqlc.arg(before)
+ORDER BY c.received_at DESC
+LIMIT sqlc.arg(limit_count);

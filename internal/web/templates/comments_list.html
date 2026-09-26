@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="page-header">
+  <h1>Yorum Kaydı</h1>
+</div>
+
+{{if not .Comments}}
+<p class="empty-state">Henüz kayıtlı yorum yok.</p>
+{{end}}
+
+<div class="card-grid">
+{{range .Comments}}
+  <div class="card">
+    <div class="card-header">
+      <span class="commenter">@{{.CommenterIGUserID}}</span>
+      <span class="timestamp">{{.ReceivedAt.Format "02 Jan 15:04"}}</span>
+    </div>
+    <p class="comment-text">&ldquo;{{.CommentText}}&rdquo;</p>
+    <div class="field-label">Post</div>
+    <p class="media-id">{{.MediaID}}</p>
+    <div class="status-row">
+      <span class="status-label">Public Reply</span>
+      <span class="badge {{statusBadgeClass .PublicReplyStatus}}">{{if .PublicReplyStatus}}{{.PublicReplyStatus}}{{else}}—{{end}}</span>
+    </div>
+    <div class="status-row">
+      <span class="status-label">DM</span>
+      <span class="badge {{statusBadgeClass .DMStatus}}">{{if .DMStatus}}{{.DMStatus}}{{else}}—{{end}}</span>
+    </div>
+  </div>
+{{end}}
+</div>
+{{end}}

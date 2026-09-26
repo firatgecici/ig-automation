@@ -1,0 +1,177 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/firatgecici/ig-automation/internal/service"
+)
+
+func (h *Handler) render(w http.ResponseWriter, name string, data any) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := h.pages[name].ExecuteTemplate(w, "layout", data); err != nil {
+		h.log.Error("template render failed", "template", name, "error", err)
+	}
+}
+
+type automationsListData struct {
+	Automations []service.Automation
+}
+
+func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
+	automations, err := h.svc.ListAutomations(r.Context())
+	if err != nil {
+		h.log.Error("list automations failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	h.render(w, "automations_list.html", automationsListData{Automations: automations})
+}
+
+type automationFormData struct {
+	IsEdit bool
+	ID     int64
+	Input  service.AutomationInput
+	Error  string
+}
+
+func (h *Handler) newAutomationForm(w http.ResponseWriter, r *http.Request) {
+	h.render(w, "automation_form.html", automationFormData{IsEdit: false})
+}
+
+func (h *Handler) editAutomationForm(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	a, err := h.svc.GetAutomation(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, service.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		h.log.Error("get automation failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	h.render(w, "automation_form.html", automationFormData{
+		IsEdit: true,
+		ID:     a.ID,
+		Input: service.AutomationInput{
+			MediaID:       a.MediaID,
+			Keywords:      a.Keywords,
+			DMMessage:     a.DMMessage,
+			Active:        a.Active,
+			ReplyVariants: a.ReplyVariants,
+		},
+	})
+}
+
+func parseFormInput(r *http.Request) service.AutomationInput {
+	_ = r.ParseForm()
+
+	var variants []string
+	for _, v := range r.Form["reply_variant"] {
+		v = strings.TrimSpace(v)
+		if v != "" {
+			variants = append(variants, v)
+		}
+	}
+
+	var keywords []string
+	if kw := strings.TrimSpace(r.FormValue("keywords")); kw != "" {
+		for _, k := range strings.Split(kw, ",") {
+			k = strings.TrimSpace(k)
+			if k != "" {
+				keywords = append(keywords, k)
+			}
+		}
+	}
+
+	return service.AutomationInput{
+		MediaID:       strings.TrimSpace(r.FormValue("media_id")),
+		Keywords:      keywords,
+		DMMessage:     strings.TrimSpace(r.FormValue("dm_message")),
+		Active:        r.FormValue("active") == "on",
+		ReplyVariants: variants,
+	}
+}
+
+func (h *Handler) createAutomation(w http.ResponseWriter, r *http.Request) {
+	input := parseFormInput(r)
+
+	if _, err := h.svc.CreateAutomation(r.Context(), input); err != nil {
+		h.renderFormError(w, false, 0, input, err)
+		return
+	}
+	http.Redirect(w, r, "/automations", http.StatusSeeOther)
+}
+
+func (h *Handler) updateAutomation(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	input := parseFormInput(r)
+	if _, err := h.svc.UpdateAutomation(r.Context(), id, input); err != nil {
+		h.renderFormError(w, true, id, input, err)
+		return
+	}
+	http.Redirect(w, r, "/automations", http.StatusSeeOther)
+}
+
+func (h *Handler) renderFormError(w http.ResponseWriter, isEdit bool, id int64, input service.AutomationInput, err error) {
+	if !errors.Is(err, service.ErrValidation) {
+		h.log.Error("automation form submit failed", "error", err)
+	}
+	w.WriteHeader(http.StatusUnprocessableEntity)
+	h.render(w, "automation_form.html", automationFormData{
+		IsEdit: isEdit,
+		ID:     id,
+		Input:  input,
+		Error:  err.Error(),
+	})
+}
+
+func (h *Handler) deleteAutomation(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	if err := h.svc.DeleteAutomation(r.Context(), id); err != nil && !errors.Is(err, service.ErrNotFound) {
+		h.log.Error("delete automation failed", "error", err)
+	}
+	http.Redirect(w, r, "/automations", http.StatusSeeOther)
+}
+
+type commentsListData struct {
+	Comments []service.CommentOutcome
+}
+
+const commentsPageSize = 50
+
+func (h *Handler) listComments(w http.ResponseWriter, r *http.Request) {
+	comments, err := h.svc.ListRecentComments(r.Context(), time.Now(), commentsPageSize)
+	if err != nil {
+		h.log.Error("list comments failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	h.render(w, "comments_list.html", commentsListData{Comments: comments})
+}
+
+func parseID(r *http.Request) (int64, error) {
+	return strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+}
