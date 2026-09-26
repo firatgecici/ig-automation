@@ -12,18 +12,19 @@ import (
 )
 
 const claimComment = `-- name: ClaimComment :one
-INSERT INTO comments (ig_comment_id, media_id, commenter_ig_user_id, comment_text, comment_created_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO comments (ig_comment_id, media_id, commenter_ig_user_id, commenter_username, comment_text, comment_created_at)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (ig_comment_id) DO NOTHING
-RETURNING id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at
+RETURNING id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at, commenter_username
 `
 
 type ClaimCommentParams struct {
-	IgCommentID       string       `json:"ig_comment_id"`
-	MediaID           string       `json:"media_id"`
-	CommenterIgUserID string       `json:"commenter_ig_user_id"`
-	CommentText       string       `json:"comment_text"`
-	CommentCreatedAt  sql.NullTime `json:"comment_created_at"`
+	IgCommentID       string         `json:"ig_comment_id"`
+	MediaID           string         `json:"media_id"`
+	CommenterIgUserID string         `json:"commenter_ig_user_id"`
+	CommenterUsername sql.NullString `json:"commenter_username"`
+	CommentText       string         `json:"comment_text"`
+	CommentCreatedAt  sql.NullTime   `json:"comment_created_at"`
 }
 
 func (q *Queries) ClaimComment(ctx context.Context, arg ClaimCommentParams) (Comment, error) {
@@ -31,6 +32,7 @@ func (q *Queries) ClaimComment(ctx context.Context, arg ClaimCommentParams) (Com
 		arg.IgCommentID,
 		arg.MediaID,
 		arg.CommenterIgUserID,
+		arg.CommenterUsername,
 		arg.CommentText,
 		arg.CommentCreatedAt,
 	)
@@ -45,6 +47,7 @@ func (q *Queries) ClaimComment(ctx context.Context, arg ClaimCommentParams) (Com
 		&i.ReceivedAt,
 		&i.CommentCreatedAt,
 		&i.CreatedAt,
+		&i.CommenterUsername,
 	)
 	return i, err
 }
@@ -77,7 +80,7 @@ func (q *Queries) CountSentRepliesForAutomation(ctx context.Context, matchedAuto
 }
 
 const getCommentByIGCommentID = `-- name: GetCommentByIGCommentID :one
-SELECT id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at FROM comments WHERE ig_comment_id = $1
+SELECT id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at, commenter_username FROM comments WHERE ig_comment_id = $1
 `
 
 func (q *Queries) GetCommentByIGCommentID(ctx context.Context, igCommentID string) (Comment, error) {
@@ -93,6 +96,7 @@ func (q *Queries) GetCommentByIGCommentID(ctx context.Context, igCommentID strin
 		&i.ReceivedAt,
 		&i.CommentCreatedAt,
 		&i.CreatedAt,
+		&i.CommenterUsername,
 	)
 	return i, err
 }
@@ -150,7 +154,7 @@ func (q *Queries) ListDMRecipients(ctx context.Context) ([]ListDMRecipientsRow, 
 
 const listRecentCommentsWithOutcomes = `-- name: ListRecentCommentsWithOutcomes :many
 SELECT
-    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.comment_text,
+    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.comment_text,
     c.matched_automation_id, c.received_at, c.comment_created_at,
     pr.status AS public_reply_status, pr.error_detail AS public_reply_error, pr.sent_text AS public_reply_text,
     dm.status AS dm_status, dm.error_detail AS dm_error, dm.sent_text AS dm_text
@@ -172,6 +176,7 @@ type ListRecentCommentsWithOutcomesRow struct {
 	IgCommentID         string          `json:"ig_comment_id"`
 	MediaID             string          `json:"media_id"`
 	CommenterIgUserID   string          `json:"commenter_ig_user_id"`
+	CommenterUsername   sql.NullString  `json:"commenter_username"`
 	CommentText         string          `json:"comment_text"`
 	MatchedAutomationID sql.NullInt64   `json:"matched_automation_id"`
 	ReceivedAt          time.Time       `json:"received_at"`
@@ -198,6 +203,7 @@ func (q *Queries) ListRecentCommentsWithOutcomes(ctx context.Context, arg ListRe
 			&i.IgCommentID,
 			&i.MediaID,
 			&i.CommenterIgUserID,
+			&i.CommenterUsername,
 			&i.CommentText,
 			&i.MatchedAutomationID,
 			&i.ReceivedAt,

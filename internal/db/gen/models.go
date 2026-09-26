@@ -124,15 +124,16 @@ type AutomationReplyVariant struct {
 }
 
 type Comment struct {
-	ID                  int64         `json:"id"`
-	IgCommentID         string        `json:"ig_comment_id"`
-	MediaID             string        `json:"media_id"`
-	CommenterIgUserID   string        `json:"commenter_ig_user_id"`
-	CommentText         string        `json:"comment_text"`
-	MatchedAutomationID sql.NullInt64 `json:"matched_automation_id"`
-	ReceivedAt          time.Time     `json:"received_at"`
-	CommentCreatedAt    sql.NullTime  `json:"comment_created_at"`
-	CreatedAt           time.Time     `json:"created_at"`
+	ID                  int64          `json:"id"`
+	IgCommentID         string         `json:"ig_comment_id"`
+	MediaID             string         `json:"media_id"`
+	CommenterIgUserID   string         `json:"commenter_ig_user_id"`
+	CommentText         string         `json:"comment_text"`
+	MatchedAutomationID sql.NullInt64  `json:"matched_automation_id"`
+	ReceivedAt          time.Time      `json:"received_at"`
+	CommentCreatedAt    sql.NullTime   `json:"comment_created_at"`
+	CreatedAt           time.Time      `json:"created_at"`
+	CommenterUsername   sql.NullString `json:"commenter_username"`
 }
 
 type IgAccount struct {

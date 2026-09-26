@@ -60,6 +60,7 @@ func (p Payload) CommentEvents() []automation.CommentEvent {
 				IGCommentID:       v.ID,
 				MediaID:           v.Media.ID,
 				CommenterIGUserID: v.From.ID,
+				CommenterUsername: v.From.Username,
 				RecipientIGUserID: entry.ID,
 				Text:              v.Text,
 				CreatedAt:         deliveredAt,

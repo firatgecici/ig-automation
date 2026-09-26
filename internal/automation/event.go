@@ -10,6 +10,7 @@ type CommentEvent struct {
 	IGCommentID       string
 	MediaID           string
 	CommenterIGUserID string
+	CommenterUsername string // may be empty if not provided by webhook
 	RecipientIGUserID string // the ig_user_id the webhook was delivered to (our account)
 	Text              string
 	CreatedAt         time.Time

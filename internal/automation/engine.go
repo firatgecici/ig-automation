@@ -40,6 +40,7 @@ func (e *Engine) HandleComment(ctx context.Context, c CommentEvent) error {
 		IgCommentID:       c.IGCommentID,
 		MediaID:           c.MediaID,
 		CommenterIgUserID: c.CommenterIGUserID,
+		CommenterUsername: sql.NullString{String: c.CommenterUsername, Valid: c.CommenterUsername != ""},
 		CommentText:       c.Text,
 		CommentCreatedAt:  sql.NullTime{Time: c.CreatedAt, Valid: !c.CreatedAt.IsZero()},
 	})

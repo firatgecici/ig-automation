@@ -11,7 +11,10 @@
 {{range .Comments}}
   <div class="card">
     <div class="card-header">
-      <span class="commenter">@{{.CommenterIGUserID}}</span>
+      <span class="commenter-identity">
+        <span class="commenter-avatar">{{if .CommenterUsername}}{{slice .CommenterUsername 0 1}}{{else}}?{{end}}</span>
+        <span class="commenter">{{if .CommenterUsername}}@{{.CommenterUsername}}{{else}}{{.CommenterIGUserID}}{{end}}</span>
+      </span>
       <span class="timestamp">{{.ReceivedAt.Format "02 Jan 15:04"}}</span>
     </div>
     <p class="comment-text">&ldquo;{{.CommentText}}&rdquo;</p>

@@ -13,6 +13,7 @@ type CommentOutcome struct {
 	IGCommentID         string
 	MediaID             string
 	CommenterIGUserID   string
+	CommenterUsername   string
 	CommentText         string
 	MatchedAutomationID *int64
 	ReceivedAt          time.Time
@@ -43,6 +44,7 @@ func (s *Service) ListRecentComments(ctx context.Context, before time.Time, limi
 			IGCommentID:         r.IgCommentID,
 			MediaID:             r.MediaID,
 			CommenterIGUserID:   r.CommenterIgUserID,
+			CommenterUsername:   r.CommenterUsername.String,
 			CommentText:         r.CommentText,
 			MatchedAutomationID: nullInt64Ptr(r.MatchedAutomationID),
 			ReceivedAt:          r.ReceivedAt,
