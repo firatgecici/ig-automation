@@ -120,18 +120,54 @@ worked, not just what the dashboard implies.
 
 ## Deploying (NAS or any Docker host)
 
-Same `docker-compose.yml` locally and in production — only `.env` differs.
-The deployment host needs a stable public HTTPS URL for `/webhook` (a
-`trycloudflare.com` quick tunnel is not stable enough — it changes on every
-restart). A named Cloudflare Tunnel or Tailscale Funnel both give a fixed
-HTTPS endpoint without opening router ports.
+Same `docker-compose.yml` locally and in production — only `.env` differs. No
+git on the deploy host is required either: copy the working tree over with
+`tar czf - --exclude='.git' . | ssh host "tar xzf - -C /path/to/deploy"`, then
+`docker compose up -d --build` there.
 
-**Before exposing this publicly:** `/automations`, `/comments`, and `/api/*`
-have no authentication (by design, for local-network-only use in Phase 1).
-Only `/webhook` (and, once added, `/privacy` / `/data-deletion` for Meta's
-Live-mode requirements) should be reachable from the public endpoint — the
-management UI should stay on a private network or gain auth before wider
-exposure.
+**Actual setup in use (NAS + Tailscale):**
+
+`/automations`, `/comments`, and `/api/*` have no authentication (by design,
+for Phase 1) — only `/webhook` should ever be reachable from the public
+internet. Tailscale gives both halves of this for free, with no router port
+forwarding:
+
+1. Run Tailscale on the NAS as a Docker container (host networking, so it
+   shares the host's ports):
+   ```
+   docker run -d --name tailscaled --hostname <name> --network host \
+     --cap-add NET_ADMIN --cap-add NET_RAW \
+     -v /path/to/tailscale/state:/var/lib/tailscale \
+     -v /dev/net/tun:/dev/net/tun --restart unless-stopped \
+     tailscale/tailscale:latest tailscaled
+   docker exec tailscaled tailscale up
+   ```
+   (Prints a login URL — sign in with any Google/Apple/email account, no
+   pre-existing Tailscale account needed.)
+2. Install the Tailscale app on your own devices (phone, laptop) and sign in
+   with the same account. They join the same private network (tailnet) and
+   can now reach `http://<nas-tailscale-ip>:8080/automations` from anywhere —
+   this is the private, authenticated-by-network-membership path to the
+   management UI, from outside the LAN, with zero code changes.
+3. Enable **HTTPS Certificates** for the tailnet (Tailscale admin console →
+   DNS) — required before `serve`/`funnel` will work.
+4. Expose **only** `/webhook` to the public internet, scoped by path — this
+   is the part that replaces the dev tunnel with something stable:
+   ```
+   docker exec tailscaled tailscale serve  --bg --https=443 --set-path=/webhook http://localhost:8080/webhook
+   docker exec tailscaled tailscale funnel --bg --https=443 --set-path=/webhook http://localhost:8080/webhook
+   ```
+   This gives a fixed `https://<name>.<tailnet>.ts.net/webhook` URL that
+   never changes across restarts — enter it once in Meta's webhook config and
+   forget it. `tailscale funnel status` confirms what's actually public;
+   everything not explicitly `--set-path`'d stays tailnet-only.
+5. On a personal/family Tailscale account, disable key expiry for the NAS
+   node (admin console → Machines → `...` → Disable key expiry) — otherwise
+   the node's auth silently expires (~180 days) and everything breaks quietly.
+
+A named Cloudflare Tunnel is a viable alternative if you'd rather have a
+custom domain than a `ts.net` one, but requires owning a domain; Tailscale
+Funnel needs neither a domain nor router changes.
 
 ## Risks / re-verify if something breaks
 
@@ -146,11 +182,15 @@ status reflects what's been confirmed against Meta's live API so far.
    observed in practice; `skipped_window_expired` exists but its trigger
    conditions are only as good as our own clock check, not confirmed against
    a real Meta-side rejection.
-3. **Webhook payload field names for `comments` changes** — not yet
-   confirmed against a real captured payload (every real delivery we saw
-   during development was empty/test-shaped; see the webhook subscription
-   section above). Re-verify `internal/webhook/payload.go`'s `Payload` struct
-   against an actual delivery once Live mode is reachable.
+3. **Webhook payload field names for `comments` changes** — confirmed against
+   a real delivery once the app was switched to Live mode:
+   `internal/webhook/payload.go`'s `Payload` struct matches. A real comment
+   ("Deneme", mixed case) triggered a correct keyword match, and both the
+   public reply and DM came back `sent` with no errors. Confirmed separately:
+   the automation's own public reply shows up as a new comment via the same
+   webhook and is correctly caught by the own-comment guard (`commenter_ig_user_id
+   == account.ig_user_id`) — without that check this would be an infinite
+   reply loop.
 4. **ID format inconsistency**: `GET /me` and other Graph API self-reference
    endpoints can return a *different* ID for the same Instagram account than
    the ID shown in the App dashboard's account list, which is what appears in
