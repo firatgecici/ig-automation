@@ -317,7 +317,7 @@ func (q *Queries) ListDistinctCommentersWithoutProfilePic(ctx context.Context) (
 
 const listRecentCommentsWithOutcomes = `-- name: ListRecentCommentsWithOutcomes :many
 SELECT
-    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.comment_text,
+    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.commenter_profile_pic, c.comment_text,
     c.matched_automation_id, c.received_at, c.comment_created_at,
     pr.status AS public_reply_status, pr.error_detail AS public_reply_error, pr.sent_text AS public_reply_text,
     dm.status AS dm_status, dm.error_detail AS dm_error, dm.sent_text AS dm_text
@@ -340,6 +340,7 @@ type ListRecentCommentsWithOutcomesRow struct {
 	MediaID             string          `json:"media_id"`
 	CommenterIgUserID   string          `json:"commenter_ig_user_id"`
 	CommenterUsername   sql.NullString  `json:"commenter_username"`
+	CommenterProfilePic sql.NullString  `json:"commenter_profile_pic"`
 	CommentText         string          `json:"comment_text"`
 	MatchedAutomationID sql.NullInt64   `json:"matched_automation_id"`
 	ReceivedAt          time.Time       `json:"received_at"`
@@ -367,6 +368,7 @@ func (q *Queries) ListRecentCommentsWithOutcomes(ctx context.Context, arg ListRe
 			&i.MediaID,
 			&i.CommenterIgUserID,
 			&i.CommenterUsername,
+			&i.CommenterProfilePic,
 			&i.CommentText,
 			&i.MatchedAutomationID,
 			&i.ReceivedAt,

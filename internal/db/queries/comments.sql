@@ -36,7 +36,7 @@ UPDATE comments SET matched_automation_id = $2 WHERE id = $1;
 
 -- name: ListRecentCommentsWithOutcomes :many
 SELECT
-    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.comment_text,
+    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.commenter_profile_pic, c.comment_text,
     c.matched_automation_id, c.received_at, c.comment_created_at,
     pr.status AS public_reply_status, pr.error_detail AS public_reply_error, pr.sent_text AS public_reply_text,
     dm.status AS dm_status, dm.error_detail AS dm_error, dm.sent_text AS dm_text
