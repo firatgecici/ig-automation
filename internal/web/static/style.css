@@ -116,13 +116,106 @@ a {
   padding: var(--spacing);
 }
 
-.card-thumbnail {
-  display: block;
-  width: calc(100% + 2 * var(--spacing));
-  margin: calc(-1 * var(--spacing)) calc(-1 * var(--spacing)) var(--spacing);
+.automation-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.automation-thumb {
+  width: 88px;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: var(--radius) var(--radius) 0 0;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.automation-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.automation-card-info .card-title,
+.automation-card-info .media-id {
+  margin: 0;
+}
+
+.automation-card-stats {
+  display: flex;
+  gap: 20px;
+  margin-top: var(--spacing);
+  padding-top: var(--spacing);
+  border-top: 1px solid var(--color-border);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.card-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.card-menu-btn {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--color-text-muted);
+}
+
+.card-menu-btn:hover {
+  background: var(--color-muted-bg);
+}
+
+.card-menu-dropdown {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  min-width: 120px;
+  overflow: hidden;
+}
+
+.card-menu-dropdown a,
+.card-menu-dropdown button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  background: none;
+  border: none;
+  font-size: 0.9rem;
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.card-menu-dropdown a:hover,
+.card-menu-dropdown button:hover {
+  background: var(--color-muted-bg);
+}
+
+.card-menu-dropdown button {
+  color: var(--color-error-text);
 }
 
 .card-header {

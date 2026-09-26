@@ -169,6 +169,12 @@ func (s *Service) DeleteAutomation(ctx context.Context, id int64) error {
 	return s.store.SoftDeleteAutomation(ctx, id)
 }
 
+// CountAutomationSends returns how many times an automation has actually
+// sent a public reply (i.e. triggered and succeeded, not just matched).
+func (s *Service) CountAutomationSends(ctx context.Context, automationID int64) (int64, error) {
+	return s.store.CountSentRepliesForAutomation(ctx, sql.NullInt64{Int64: automationID, Valid: true})
+}
+
 func (s *Service) replyVariantTexts(ctx context.Context, automationID int64) ([]string, error) {
 	variants, err := s.store.ListReplyVariantsForAutomation(ctx, automationID)
 	if err != nil {

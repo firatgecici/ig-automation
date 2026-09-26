@@ -10,37 +10,32 @@
 
 <div class="card-grid">
 {{range .Automations}}
-  <div class="card">
-    {{if .ThumbnailURL}}
-    <img class="card-thumbnail" src="{{.ThumbnailURL}}" alt="{{.Title}}" loading="lazy">
-    {{end}}
-    <div class="card-header">
+  <div class="card automation-card">
+    <div class="automation-card-top">
+      {{if .ThumbnailURL}}
+      <img class="automation-thumb" src="{{.ThumbnailURL}}" alt="{{.Title}}" loading="lazy">
+      {{end}}
+      <div class="automation-card-info">
+        <p class="card-title">{{if .Title}}{{.Title}}{{else}}(başlık alınamadı){{end}}</p>
+        <p class="media-id">Post: {{.MediaID}}</p>
+      </div>
       <span class="badge {{if .Active}}badge-success{{else}}badge-muted{{end}}">{{if .Active}}Aktif{{else}}Pasif{{end}}</span>
+      <div class="card-menu">
+        <button type="button" class="card-menu-btn" aria-label="Aksiyonlar">&#8942;</button>
+        <div class="card-menu-dropdown" hidden>
+          <a href="/automations/{{.ID}}/edit">Düzenle</a>
+          <form method="post" action="/automations/{{.ID}}/delete" data-confirm="Bu otomasyonu silmek istediğine emin misin?">
+            <button type="submit">Sil</button>
+          </form>
+        </div>
+      </div>
     </div>
-    <h2 class="card-title">{{if .Title}}{{.Title}}{{else}}(başlık alınamadı){{end}}</h2>
-    <p class="media-id">Post: {{.MediaID}}</p>
 
-    {{if .Keywords}}
-    <div class="chip-row">
-      {{range .Keywords}}<span class="chip">{{.}}</span>{{end}}
-    </div>
-    {{else}}
-    <div class="chip-row"><span class="chip chip-muted">Her yoruma tetiklenir</span></div>
-    {{end}}
-
-    <div class="field-label">DM Mesajı</div>
-    <p class="dm-preview">{{.DMMessage}}</p>
-
-    <div class="field-label">Yanıt Varyantları ({{len .ReplyVariants}})</div>
-    <ul class="variant-list">
-      {{range .ReplyVariants}}<li>{{.}}</li>{{end}}
-    </ul>
-
-    <div class="card-actions">
-      <a class="btn btn-secondary" href="/automations/{{.ID}}/edit">Düzenle</a>
-      <form method="post" action="/automations/{{.ID}}/delete" class="inline-form" data-confirm="Bu otomasyonu silmek istediğine emin misin?">
-        <button type="submit" class="btn btn-danger">Sil</button>
-      </form>
+    <div class="automation-card-stats">
+      <div class="stat">
+        <span class="stat-value">{{.SendCount}}</span>
+        <span class="stat-label">Gönderim</span>
+      </div>
     </div>
   </div>
 {{end}}

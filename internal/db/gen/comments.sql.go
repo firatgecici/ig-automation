@@ -63,6 +63,19 @@ func (q *Queries) CountDMRecipients(ctx context.Context) (int64, error) {
 	return total, err
 }
 
+const countSentRepliesForAutomation = `-- name: CountSentRepliesForAutomation :one
+SELECT count(*) FROM comments c
+JOIN reply_log rl ON rl.comment_id = c.id
+WHERE c.matched_automation_id = $1 AND rl.channel = 'public_reply' AND rl.status = 'sent'
+`
+
+func (q *Queries) CountSentRepliesForAutomation(ctx context.Context, matchedAutomationID sql.NullInt64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countSentRepliesForAutomation, matchedAutomationID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getCommentByIGCommentID = `-- name: GetCommentByIGCommentID :one
 SELECT id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at FROM comments WHERE ig_comment_id = $1
 `

@@ -9,6 +9,24 @@
     });
   });
 
+  document.querySelectorAll(".card-menu-btn").forEach(function (btn) {
+    var dropdown = btn.nextElementSibling;
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var wasHidden = dropdown.hidden;
+      document.querySelectorAll(".card-menu-dropdown").forEach(function (d) {
+        d.hidden = true;
+      });
+      dropdown.hidden = !wasHidden;
+    });
+  });
+
+  document.addEventListener("click", function () {
+    document.querySelectorAll(".card-menu-dropdown").forEach(function (d) {
+      d.hidden = true;
+    });
+  });
+
   var variantList = document.getElementById("variant-list");
   var addVariantBtn = document.getElementById("add-variant");
   var MAX_VARIANTS = 3;

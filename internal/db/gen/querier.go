@@ -6,6 +6,7 @@ package gen
 
 import (
 	"context"
+	"database/sql"
 )
 
 type Querier interface {
@@ -13,6 +14,7 @@ type Querier interface {
 	ClaimReplyAttempt(ctx context.Context, arg ClaimReplyAttemptParams) (ReplyLog, error)
 	CountDMRecipients(ctx context.Context) (int64, error)
 	CountReplyVariants(ctx context.Context, automationID int64) (int64, error)
+	CountSentRepliesForAutomation(ctx context.Context, matchedAutomationID sql.NullInt64) (int64, error)
 	CreateAutomation(ctx context.Context, arg CreateAutomationParams) (Automation, error)
 	CreateReplyVariant(ctx context.Context, arg CreateReplyVariantParams) (AutomationReplyVariant, error)
 	DeleteReplyVariantsForAutomation(ctx context.Context, automationID int64) error

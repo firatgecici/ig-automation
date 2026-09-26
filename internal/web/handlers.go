@@ -23,6 +23,7 @@ type automationView struct {
 	service.Automation
 	ThumbnailURL string
 	Title        string
+	SendCount    int64
 }
 
 type automationsListData struct {
@@ -40,6 +41,12 @@ func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
 	views := make([]automationView, len(automations))
 	for i, a := range automations {
 		views[i] = automationView{Automation: a}
+
+		if count, err := h.svc.CountAutomationSends(r.Context(), a.ID); err == nil {
+			views[i].SendCount = count
+		} else {
+			h.log.Warn("count automation sends failed", "automation_id", a.ID, "error", err)
+		}
 
 		media, err := h.svc.GetMedia(r.Context(), a.MediaID)
 		if err != nil {

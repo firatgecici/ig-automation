@@ -7,6 +7,11 @@ RETURNING *;
 -- name: GetCommentByIGCommentID :one
 SELECT * FROM comments WHERE ig_comment_id = $1;
 
+-- name: CountSentRepliesForAutomation :one
+SELECT count(*) FROM comments c
+JOIN reply_log rl ON rl.comment_id = c.id
+WHERE c.matched_automation_id = $1 AND rl.channel = 'public_reply' AND rl.status = 'sent';
+
 -- name: ListDMRecipients :many
 SELECT c.commenter_ig_user_id, count(*) AS message_count, max(c.received_at)::timestamptz AS last_sent_at
 FROM comments c
