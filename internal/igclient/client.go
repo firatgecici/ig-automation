@@ -106,6 +106,36 @@ func (c *Client) SendPrivateReply(ctx context.Context, igCommentID, message stri
 	return c.do(req, nil)
 }
 
+type User struct {
+	ID            string `json:"id"`
+	Username      string `json:"username"`
+	Name          string `json:"name"`
+	ProfilePicURL string `json:"profile_pic"`
+}
+
+// GetUser fetches public profile info for an Instagram user (e.g. a
+// commenter), used to show a name/photo instead of a bare numeric ID.
+// NOTE: confirmed working for accounts registered as Instagram Testers on
+// this app; not yet confirmed for arbitrary non-tester users once Advanced
+// Access is in place — re-verify then.
+// GET /{version}/{user-id}
+func (c *Client) GetUser(ctx context.Context, userID string) (User, error) {
+	q := url.Values{}
+	q.Set("fields", "username,name,profile_pic")
+	q.Set("access_token", c.accessToken)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint(userID)+"?"+q.Encode(), nil)
+	if err != nil {
+		return User{}, err
+	}
+
+	var u User
+	if err := c.do(req, &u); err != nil {
+		return User{}, err
+	}
+	return u, nil
+}
+
 type Media struct {
 	ID           string `json:"id"`
 	Caption      string `json:"caption"`
@@ -155,6 +185,26 @@ func (c *Client) SelfID(ctx context.Context) (string, error) {
 
 	c.selfID = resp.ID
 	return c.selfID, nil
+}
+
+// GetMedia fetches a single media item's details (used to show a thumbnail
+// for an automation bound to a media_id already on record).
+// GET /{version}/{media-id}
+func (c *Client) GetMedia(ctx context.Context, mediaID string) (Media, error) {
+	q := url.Values{}
+	q.Set("fields", "id,caption,media_type,media_url,thumbnail_url,timestamp,permalink")
+	q.Set("access_token", c.accessToken)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint(mediaID)+"?"+q.Encode(), nil)
+	if err != nil {
+		return Media{}, err
+	}
+
+	var m Media
+	if err := c.do(req, &m); err != nil {
+		return Media{}, err
+	}
+	return m, nil
 }
 
 // ListMedia returns one page of the account's recent media and the cursor to

@@ -50,13 +50,14 @@ func NewRouter(svc *service.Service, log *slog.Logger) chi.Router {
 	r.Post("/automations/{id}/edit", h.updateAutomation)
 	r.Post("/automations/{id}/delete", h.deleteAutomation)
 	r.Get("/comments", h.listComments)
+	r.Get("/recipients", h.listRecipients)
 
 	return r
 }
 
 func parseTemplates() map[string]*template.Template {
 	pages := map[string]*template.Template{}
-	names := []string{"automations_list.html", "automation_form.html", "comments_list.html"}
+	names := []string{"automations_list.html", "automation_form.html", "comments_list.html", "recipients_list.html"}
 	for _, name := range names {
 		pages[name] = template.Must(
 			template.New("layout.html").Funcs(funcMap).ParseFS(templatesFS, "templates/layout.html", "templates/"+name),

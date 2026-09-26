@@ -116,6 +116,15 @@ a {
   padding: var(--spacing);
 }
 
+.card-thumbnail {
+  display: block;
+  width: calc(100% + 2 * var(--spacing));
+  margin: calc(-1 * var(--spacing)) calc(-1 * var(--spacing)) var(--spacing);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
 .card-header {
   display: flex;
   align-items: center;
@@ -344,6 +353,52 @@ a {
 .alert-error {
   background: var(--color-error-bg);
   color: var(--color-error-text);
+}
+
+.stat-line {
+  font-size: 1.1rem;
+  margin-bottom: var(--spacing);
+}
+
+.recipient-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-muted-bg);
+  color: var(--color-muted-text);
+  font-size: 0.6rem;
+  text-align: center;
+  overflow: hidden;
+  word-break: break-all;
+  padding: 2px;
+}
+
+.recipient-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.recipient-name {
+  font-weight: 600;
+}
+
+.recipient-fullname {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }
 
 .media-grid {

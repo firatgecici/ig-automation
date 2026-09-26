@@ -7,6 +7,20 @@ RETURNING *;
 -- name: GetCommentByIGCommentID :one
 SELECT * FROM comments WHERE ig_comment_id = $1;
 
+-- name: ListDMRecipients :many
+SELECT c.commenter_ig_user_id, count(*) AS message_count, max(c.received_at)::timestamptz AS last_sent_at
+FROM comments c
+JOIN reply_log rl ON rl.comment_id = c.id
+WHERE rl.channel = 'dm' AND rl.status = 'sent'
+GROUP BY c.commenter_ig_user_id
+ORDER BY last_sent_at DESC;
+
+-- name: CountDMRecipients :one
+SELECT count(DISTINCT c.commenter_ig_user_id) AS total
+FROM comments c
+JOIN reply_log rl ON rl.comment_id = c.id
+WHERE rl.channel = 'dm' AND rl.status = 'sent';
+
 -- name: SetMatchedAutomation :exec
 UPDATE comments SET matched_automation_id = $2 WHERE id = $1;
 

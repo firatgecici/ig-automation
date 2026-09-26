@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="page-header">
+  <h1>Mesaj Gönderilenler</h1>
+</div>
+
+<p class="stat-line"><strong>{{.Count}}</strong> farklı kullanıcıya DM gönderildi.</p>
+
+{{if not .Recipients}}
+<p class="empty-state">Henüz DM gönderilmiş bir kullanıcı yok.</p>
+{{end}}
+
+<div class="card-grid">
+{{range .Recipients}}
+  <div class="card recipient-card">
+    {{if .ProfilePicURL}}
+    <img class="avatar" src="{{.ProfilePicURL}}" alt="{{.Username}}">
+    {{else}}
+    <div class="avatar avatar-placeholder">{{.IGUserID}}</div>
+    {{end}}
+    <div class="recipient-info">
+      {{if .Username}}
+      <div class="recipient-name">@{{.Username}}</div>
+      {{else}}
+      <div class="recipient-name">{{.IGUserID}}</div>
+      {{end}}
+      {{if .Name}}<div class="recipient-fullname">{{.Name}}</div>{{end}}
+      <div class="field-label">Gönderilen mesaj sayısı</div>
+      <p class="dm-preview">{{.MessageCount}}</p>
+      <div class="field-label">Son gönderim</div>
+      <p class="timestamp">{{.LastSentAt.Format "02 Jan 2006 15:04"}}</p>
+    </div>
+  </div>
+{{end}}
+</div>
+{{end}}

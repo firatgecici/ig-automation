@@ -11,6 +11,9 @@
 <div class="card-grid">
 {{range .Automations}}
   <div class="card">
+    {{if .ThumbnailURL}}
+    <img class="card-thumbnail" src="{{.ThumbnailURL}}" alt="{{.Caption}}" loading="lazy">
+    {{end}}
     <div class="card-header">
       <span class="badge {{if .Active}}badge-success{{else}}badge-muted{{end}}">{{if .Active}}Aktif{{else}}Pasif{{end}}</span>
       <span class="media-id">Post: {{.MediaID}}</span>

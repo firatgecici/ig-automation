@@ -19,8 +19,14 @@ func (h *Handler) render(w http.ResponseWriter, name string, data any) {
 	}
 }
 
+type automationView struct {
+	service.Automation
+	ThumbnailURL string
+	Caption      string
+}
+
 type automationsListData struct {
-	Automations []service.Automation
+	Automations []automationView
 }
 
 func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
@@ -30,7 +36,24 @@ func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	h.render(w, "automations_list.html", automationsListData{Automations: automations})
+
+	views := make([]automationView, len(automations))
+	for i, a := range automations {
+		views[i] = automationView{Automation: a}
+
+		media, err := h.svc.GetMedia(r.Context(), a.MediaID)
+		if err != nil {
+			h.log.Warn("fetch media thumbnail failed", "media_id", a.MediaID, "error", err)
+			continue
+		}
+		views[i].Caption = media.Caption
+		views[i].ThumbnailURL = media.ThumbnailURL
+		if views[i].ThumbnailURL == "" {
+			views[i].ThumbnailURL = media.MediaURL
+		}
+	}
+
+	h.render(w, "automations_list.html", automationsListData{Automations: views})
 }
 
 type automationFormData struct {
@@ -170,6 +193,29 @@ func (h *Handler) listComments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.render(w, "comments_list.html", commentsListData{Comments: comments})
+}
+
+type recipientsListData struct {
+	Count      int64
+	Recipients []service.MessagedUser
+}
+
+func (h *Handler) listRecipients(w http.ResponseWriter, r *http.Request) {
+	count, err := h.svc.CountMessagedUsers(r.Context())
+	if err != nil {
+		h.log.Error("count messaged users failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	recipients, err := h.svc.ListMessagedUsers(r.Context())
+	if err != nil {
+		h.log.Error("list messaged users failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	h.render(w, "recipients_list.html", recipientsListData{Count: count, Recipients: recipients})
 }
 
 func parseID(r *http.Request) (int64, error) {

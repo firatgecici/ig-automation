@@ -11,6 +11,7 @@ import (
 type Querier interface {
 	ClaimComment(ctx context.Context, arg ClaimCommentParams) (Comment, error)
 	ClaimReplyAttempt(ctx context.Context, arg ClaimReplyAttemptParams) (ReplyLog, error)
+	CountDMRecipients(ctx context.Context) (int64, error)
 	CountReplyVariants(ctx context.Context, automationID int64) (int64, error)
 	CreateAutomation(ctx context.Context, arg CreateAutomationParams) (Automation, error)
 	CreateReplyVariant(ctx context.Context, arg CreateReplyVariantParams) (AutomationReplyVariant, error)
@@ -23,6 +24,7 @@ type Querier interface {
 	GetNextVariantIndexForUpdate(ctx context.Context, id int64) (int16, error)
 	GetReplyVariantByAutomationAndIndex(ctx context.Context, arg GetReplyVariantByAutomationAndIndexParams) (AutomationReplyVariant, error)
 	ListAutomationsForAccount(ctx context.Context, arg ListAutomationsForAccountParams) ([]Automation, error)
+	ListDMRecipients(ctx context.Context) ([]ListDMRecipientsRow, error)
 	ListIGAccounts(ctx context.Context) ([]IgAccount, error)
 	ListRecentCommentsWithOutcomes(ctx context.Context, arg ListRecentCommentsWithOutcomesParams) ([]ListRecentCommentsWithOutcomesRow, error)
 	ListReplyLogForComment(ctx context.Context, commentID int64) ([]ReplyLog, error)

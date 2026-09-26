@@ -49,6 +49,20 @@ func (q *Queries) ClaimComment(ctx context.Context, arg ClaimCommentParams) (Com
 	return i, err
 }
 
+const countDMRecipients = `-- name: CountDMRecipients :one
+SELECT count(DISTINCT c.commenter_ig_user_id) AS total
+FROM comments c
+JOIN reply_log rl ON rl.comment_id = c.id
+WHERE rl.channel = 'dm' AND rl.status = 'sent'
+`
+
+func (q *Queries) CountDMRecipients(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countDMRecipients)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const getCommentByIGCommentID = `-- name: GetCommentByIGCommentID :one
 SELECT id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at FROM comments WHERE ig_comment_id = $1
 `
@@ -68,6 +82,44 @@ func (q *Queries) GetCommentByIGCommentID(ctx context.Context, igCommentID strin
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const listDMRecipients = `-- name: ListDMRecipients :many
+SELECT c.commenter_ig_user_id, count(*) AS message_count, max(c.received_at)::timestamptz AS last_sent_at
+FROM comments c
+JOIN reply_log rl ON rl.comment_id = c.id
+WHERE rl.channel = 'dm' AND rl.status = 'sent'
+GROUP BY c.commenter_ig_user_id
+ORDER BY last_sent_at DESC
+`
+
+type ListDMRecipientsRow struct {
+	CommenterIgUserID string    `json:"commenter_ig_user_id"`
+	MessageCount      int64     `json:"message_count"`
+	LastSentAt        time.Time `json:"last_sent_at"`
+}
+
+func (q *Queries) ListDMRecipients(ctx context.Context) ([]ListDMRecipientsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listDMRecipients)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDMRecipientsRow
+	for rows.Next() {
+		var i ListDMRecipientsRow
+		if err := rows.Scan(&i.CommenterIgUserID, &i.MessageCount, &i.LastSentAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listRecentCommentsWithOutcomes = `-- name: ListRecentCommentsWithOutcomes :many
