@@ -134,6 +134,7 @@ type Comment struct {
 	CommentCreatedAt    sql.NullTime   `json:"comment_created_at"`
 	CreatedAt           time.Time      `json:"created_at"`
 	CommenterUsername   sql.NullString `json:"commenter_username"`
+	CommenterProfilePic sql.NullString `json:"commenter_profile_pic"`
 }
 
 type IgAccount struct {

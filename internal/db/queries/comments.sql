@@ -49,7 +49,7 @@ LIMIT sqlc.arg(limit_count);
 
 -- name: ListCommentsByAutomation :many
 SELECT
-    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.comment_text,
+    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.commenter_profile_pic, c.comment_text,
     c.matched_automation_id, c.received_at, c.comment_created_at,
     pr.status AS public_reply_status, pr.error_detail AS public_reply_error, pr.sent_text AS public_reply_text,
     dm.status AS dm_status, dm.error_detail AS dm_error, dm.sent_text AS dm_text
@@ -60,15 +60,15 @@ WHERE c.matched_automation_id = $1
 ORDER BY c.received_at DESC
 LIMIT $2;
 
--- name: ListDistinctCommentersWithoutUsername :many
+-- name: ListDistinctCommentersWithoutProfilePic :many
 SELECT DISTINCT commenter_ig_user_id
 FROM comments
-WHERE commenter_username IS NULL;
+WHERE commenter_profile_pic IS NULL;
 
--- name: UpdateCommenterUsernameForUserID :exec
+-- name: UpdateCommenterProfileForUserID :exec
 UPDATE comments
-SET commenter_username = $2
-WHERE commenter_ig_user_id = $1 AND commenter_username IS NULL;
+SET commenter_username = $2, commenter_profile_pic = $3
+WHERE commenter_ig_user_id = $1;
 
 -- name: ListDMRecipientsByAutomation :many
 SELECT

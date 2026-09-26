@@ -340,10 +340,10 @@ func (h *Handler) automationDetail(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *Handler) backfillUsernames(w http.ResponseWriter, r *http.Request) {
-	n, err := h.svc.BackfillCommenterUsernames(r.Context())
+func (h *Handler) backfillProfiles(w http.ResponseWriter, r *http.Request) {
+	n, err := h.svc.BackfillCommenterProfiles(r.Context())
 	if err != nil {
-		h.log.Error("backfill usernames failed", "error", err)
+		h.log.Error("backfill profiles failed", "error", err)
 	}
 	http.Redirect(w, r, "/automations?backfilled="+strconv.Itoa(n), http.StatusSeeOther)
 }

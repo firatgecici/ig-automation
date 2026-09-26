@@ -14,6 +14,7 @@ type CommentOutcome struct {
 	MediaID             string
 	CommenterIGUserID   string
 	CommenterUsername   string
+	CommenterProfilePic string
 	CommentText         string
 	MatchedAutomationID *int64
 	ReceivedAt          time.Time
@@ -45,6 +46,7 @@ func (s *Service) ListRecentComments(ctx context.Context, before time.Time, limi
 			MediaID:             r.MediaID,
 			CommenterIGUserID:   r.CommenterIgUserID,
 			CommenterUsername:   r.CommenterUsername.String,
+			CommenterProfilePic: r.CommenterProfilePic.String,
 			CommentText:         r.CommentText,
 			MatchedAutomationID: nullInt64Ptr(r.MatchedAutomationID),
 			ReceivedAt:          r.ReceivedAt,
@@ -60,11 +62,11 @@ func (s *Service) ListRecentComments(ctx context.Context, before time.Time, limi
 	return result, nil
 }
 
-// BackfillCommenterUsernames fetches usernames from the Instagram API for
-// every commenter that has no stored username, and updates the DB.
+// BackfillCommenterProfiles fetches username + profile pic from the Instagram
+// API for every commenter missing a profile pic, and updates the DB.
 // Best-effort: individual lookup failures are skipped. Returns count updated.
-func (s *Service) BackfillCommenterUsernames(ctx context.Context) (int, error) {
-	ids, err := s.store.ListDistinctCommentersWithoutUsername(ctx)
+func (s *Service) BackfillCommenterProfiles(ctx context.Context) (int, error) {
+	ids, err := s.store.ListDistinctCommentersWithoutProfilePic(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -74,9 +76,10 @@ func (s *Service) BackfillCommenterUsernames(ctx context.Context) (int, error) {
 		if err != nil || user.Username == "" {
 			continue
 		}
-		if err := s.store.UpdateCommenterUsernameForUserID(ctx, gen.UpdateCommenterUsernameForUserIDParams{
-			CommenterIgUserID: id,
-			CommenterUsername: sql.NullString{String: user.Username, Valid: true},
+		if err := s.store.UpdateCommenterProfileForUserID(ctx, gen.UpdateCommenterProfileForUserIDParams{
+			CommenterIgUserID:   id,
+			CommenterUsername:   sql.NullString{String: user.Username, Valid: true},
+			CommenterProfilePic: sql.NullString{String: user.ProfilePicURL, Valid: user.ProfilePicURL != ""},
 		}); err != nil {
 			continue
 		}
@@ -102,6 +105,7 @@ func (s *Service) ListCommentsByAutomation(ctx context.Context, automationID int
 			MediaID:             r.MediaID,
 			CommenterIGUserID:   r.CommenterIgUserID,
 			CommenterUsername:   r.CommenterUsername.String,
+			CommenterProfilePic: r.CommenterProfilePic.String,
 			CommentText:         r.CommentText,
 			MatchedAutomationID: nullInt64Ptr(r.MatchedAutomationID),
 			ReceivedAt:          r.ReceivedAt,

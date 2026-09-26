@@ -15,7 +15,7 @@ const claimComment = `-- name: ClaimComment :one
 INSERT INTO comments (ig_comment_id, media_id, commenter_ig_user_id, commenter_username, comment_text, comment_created_at)
 VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (ig_comment_id) DO NOTHING
-RETURNING id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at, commenter_username
+RETURNING id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at, commenter_username, commenter_profile_pic
 `
 
 type ClaimCommentParams struct {
@@ -48,6 +48,7 @@ func (q *Queries) ClaimComment(ctx context.Context, arg ClaimCommentParams) (Com
 		&i.CommentCreatedAt,
 		&i.CreatedAt,
 		&i.CommenterUsername,
+		&i.CommenterProfilePic,
 	)
 	return i, err
 }
@@ -80,7 +81,7 @@ func (q *Queries) CountSentRepliesForAutomation(ctx context.Context, matchedAuto
 }
 
 const getCommentByIGCommentID = `-- name: GetCommentByIGCommentID :one
-SELECT id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at, commenter_username FROM comments WHERE ig_comment_id = $1
+SELECT id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at, commenter_username, commenter_profile_pic FROM comments WHERE ig_comment_id = $1
 `
 
 func (q *Queries) GetCommentByIGCommentID(ctx context.Context, igCommentID string) (Comment, error) {
@@ -97,13 +98,14 @@ func (q *Queries) GetCommentByIGCommentID(ctx context.Context, igCommentID strin
 		&i.CommentCreatedAt,
 		&i.CreatedAt,
 		&i.CommenterUsername,
+		&i.CommenterProfilePic,
 	)
 	return i, err
 }
 
 const listCommentsByAutomation = `-- name: ListCommentsByAutomation :many
 SELECT
-    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.comment_text,
+    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.commenter_profile_pic, c.comment_text,
     c.matched_automation_id, c.received_at, c.comment_created_at,
     pr.status AS public_reply_status, pr.error_detail AS public_reply_error, pr.sent_text AS public_reply_text,
     dm.status AS dm_status, dm.error_detail AS dm_error, dm.sent_text AS dm_text
@@ -126,6 +128,7 @@ type ListCommentsByAutomationRow struct {
 	MediaID             string          `json:"media_id"`
 	CommenterIgUserID   string          `json:"commenter_ig_user_id"`
 	CommenterUsername   sql.NullString  `json:"commenter_username"`
+	CommenterProfilePic sql.NullString  `json:"commenter_profile_pic"`
 	CommentText         string          `json:"comment_text"`
 	MatchedAutomationID sql.NullInt64   `json:"matched_automation_id"`
 	ReceivedAt          time.Time       `json:"received_at"`
@@ -153,6 +156,7 @@ func (q *Queries) ListCommentsByAutomation(ctx context.Context, arg ListComments
 			&i.MediaID,
 			&i.CommenterIgUserID,
 			&i.CommenterUsername,
+			&i.CommenterProfilePic,
 			&i.CommentText,
 			&i.MatchedAutomationID,
 			&i.ReceivedAt,
@@ -282,14 +286,14 @@ func (q *Queries) ListDMRecipientsByAutomation(ctx context.Context, matchedAutom
 	return items, nil
 }
 
-const listDistinctCommentersWithoutUsername = `-- name: ListDistinctCommentersWithoutUsername :many
+const listDistinctCommentersWithoutProfilePic = `-- name: ListDistinctCommentersWithoutProfilePic :many
 SELECT DISTINCT commenter_ig_user_id
 FROM comments
-WHERE commenter_username IS NULL
+WHERE commenter_profile_pic IS NULL
 `
 
-func (q *Queries) ListDistinctCommentersWithoutUsername(ctx context.Context) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listDistinctCommentersWithoutUsername)
+func (q *Queries) ListDistinctCommentersWithoutProfilePic(ctx context.Context) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listDistinctCommentersWithoutProfilePic)
 	if err != nil {
 		return nil, err
 	}
@@ -401,18 +405,19 @@ func (q *Queries) SetMatchedAutomation(ctx context.Context, arg SetMatchedAutoma
 	return err
 }
 
-const updateCommenterUsernameForUserID = `-- name: UpdateCommenterUsernameForUserID :exec
+const updateCommenterProfileForUserID = `-- name: UpdateCommenterProfileForUserID :exec
 UPDATE comments
-SET commenter_username = $2
-WHERE commenter_ig_user_id = $1 AND commenter_username IS NULL
+SET commenter_username = $2, commenter_profile_pic = $3
+WHERE commenter_ig_user_id = $1
 `
 
-type UpdateCommenterUsernameForUserIDParams struct {
-	CommenterIgUserID string         `json:"commenter_ig_user_id"`
-	CommenterUsername sql.NullString `json:"commenter_username"`
+type UpdateCommenterProfileForUserIDParams struct {
+	CommenterIgUserID   string         `json:"commenter_ig_user_id"`
+	CommenterUsername   sql.NullString `json:"commenter_username"`
+	CommenterProfilePic sql.NullString `json:"commenter_profile_pic"`
 }
 
-func (q *Queries) UpdateCommenterUsernameForUserID(ctx context.Context, arg UpdateCommenterUsernameForUserIDParams) error {
-	_, err := q.db.ExecContext(ctx, updateCommenterUsernameForUserID, arg.CommenterIgUserID, arg.CommenterUsername)
+func (q *Queries) UpdateCommenterProfileForUserID(ctx context.Context, arg UpdateCommenterProfileForUserIDParams) error {
+	_, err := q.db.ExecContext(ctx, updateCommenterProfileForUserID, arg.CommenterIgUserID, arg.CommenterUsername, arg.CommenterProfilePic)
 	return err
 }

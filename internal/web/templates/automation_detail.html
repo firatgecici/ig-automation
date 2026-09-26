@@ -37,7 +37,11 @@
 <div class="comment-list">
 {{range .Comments}}
   <div class="comment-row">
+    {{if .CommenterProfilePic}}
+    <img class="commenter-avatar-sm" src="{{.CommenterProfilePic}}" alt="{{.CommenterUsername}}" style="border-radius:50%;object-fit:cover;flex-shrink:0;margin-top:1px;">
+    {{else}}
     <div class="commenter-avatar commenter-avatar-sm">{{if .CommenterUsername}}{{slice .CommenterUsername 0 1}}{{else}}?{{end}}</div>
+    {{end}}
     <div class="comment-row-body">
       <div class="comment-row-top">
         <span class="commenter">{{if .CommenterUsername}}@{{.CommenterUsername}}{{else}}{{.CommenterIGUserID}}{{end}}</span>
