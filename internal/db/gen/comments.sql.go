@@ -98,7 +98,12 @@ func (q *Queries) GetCommentByIGCommentID(ctx context.Context, igCommentID strin
 }
 
 const listDMRecipients = `-- name: ListDMRecipients :many
-SELECT c.commenter_ig_user_id, count(*) AS message_count, max(c.received_at)::timestamptz AS last_sent_at
+SELECT
+    c.commenter_ig_user_id,
+    count(*) AS message_count,
+    max(c.received_at)::timestamptz AS last_sent_at,
+    coalesce((array_agg(rl.sent_text ORDER BY c.received_at DESC))[1], '')::text AS last_sent_text,
+    coalesce((array_agg(c.comment_text ORDER BY c.received_at DESC))[1], '')::text AS last_comment_text
 FROM comments c
 JOIN reply_log rl ON rl.comment_id = c.id
 WHERE rl.channel = 'dm' AND rl.status = 'sent'
@@ -110,6 +115,8 @@ type ListDMRecipientsRow struct {
 	CommenterIgUserID string    `json:"commenter_ig_user_id"`
 	MessageCount      int64     `json:"message_count"`
 	LastSentAt        time.Time `json:"last_sent_at"`
+	LastSentText      string    `json:"last_sent_text"`
+	LastCommentText   string    `json:"last_comment_text"`
 }
 
 func (q *Queries) ListDMRecipients(ctx context.Context) ([]ListDMRecipientsRow, error) {
@@ -121,7 +128,13 @@ func (q *Queries) ListDMRecipients(ctx context.Context) ([]ListDMRecipientsRow, 
 	var items []ListDMRecipientsRow
 	for rows.Next() {
 		var i ListDMRecipientsRow
-		if err := rows.Scan(&i.CommenterIgUserID, &i.MessageCount, &i.LastSentAt); err != nil {
+		if err := rows.Scan(
+			&i.CommenterIgUserID,
+			&i.MessageCount,
+			&i.LastSentAt,
+			&i.LastSentText,
+			&i.LastCommentText,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

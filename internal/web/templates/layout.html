@@ -5,7 +5,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IG Automation</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
+<script>
+(function () {
+  var saved = localStorage.getItem("theme");
+  if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
+})();
+</script>
 </head>
 <body>
 <header class="topbar">
@@ -15,6 +24,7 @@
       <a href="/automations">Otomasyonlar</a>
       <a href="/comments">Yorum Kaydı</a>
       <a href="/recipients">Mesaj Gönderilenler</a>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Karanlık/Aydınlık mod">🌙</button>
     </nav>
   </div>
 </header>

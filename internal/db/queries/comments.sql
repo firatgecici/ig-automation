@@ -13,7 +13,12 @@ JOIN reply_log rl ON rl.comment_id = c.id
 WHERE c.matched_automation_id = $1 AND rl.channel = 'public_reply' AND rl.status = 'sent';
 
 -- name: ListDMRecipients :many
-SELECT c.commenter_ig_user_id, count(*) AS message_count, max(c.received_at)::timestamptz AS last_sent_at
+SELECT
+    c.commenter_ig_user_id,
+    count(*) AS message_count,
+    max(c.received_at)::timestamptz AS last_sent_at,
+    coalesce((array_agg(rl.sent_text ORDER BY c.received_at DESC))[1], '')::text AS last_sent_text,
+    coalesce((array_agg(c.comment_text ORDER BY c.received_at DESC))[1], '')::text AS last_comment_text
 FROM comments c
 JOIN reply_log rl ON rl.comment_id = c.id
 WHERE rl.channel = 'dm' AND rl.status = 'sent'

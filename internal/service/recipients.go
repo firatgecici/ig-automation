@@ -6,12 +6,14 @@ import (
 )
 
 type MessagedUser struct {
-	IGUserID      string
-	Username      string
-	Name          string
-	ProfilePicURL string
-	MessageCount  int64
-	LastSentAt    time.Time
+	IGUserID        string
+	Username        string
+	Name            string
+	ProfilePicURL   string
+	MessageCount    int64
+	LastSentAt      time.Time
+	LastSentText    string
+	LastCommentText string
 }
 
 // CountMessagedUsers returns the number of distinct users who have received
@@ -33,9 +35,11 @@ func (s *Service) ListMessagedUsers(ctx context.Context) ([]MessagedUser, error)
 	users := make([]MessagedUser, len(rows))
 	for i, r := range rows {
 		users[i] = MessagedUser{
-			IGUserID:     r.CommenterIgUserID,
-			MessageCount: r.MessageCount,
-			LastSentAt:   r.LastSentAt,
+			IGUserID:        r.CommenterIgUserID,
+			MessageCount:    r.MessageCount,
+			LastSentAt:      r.LastSentAt,
+			LastSentText:    r.LastSentText,
+			LastCommentText: r.LastCommentText,
 		}
 
 		profile, err := s.ig.GetUser(ctx, r.CommenterIgUserID)

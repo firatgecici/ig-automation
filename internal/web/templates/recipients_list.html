@@ -24,10 +24,20 @@
       <div class="recipient-name">{{.IGUserID}}</div>
       {{end}}
       {{if .Name}}<div class="recipient-fullname">{{.Name}}</div>{{end}}
-      <div class="field-label">Gönderilen mesaj sayısı</div>
-      <p class="dm-preview">{{.MessageCount}}</p>
-      <div class="field-label">Son gönderim</div>
-      <p class="timestamp">{{.LastSentAt.Format "02 Jan 2006 15:04"}}</p>
+
+      {{if .LastCommentText}}
+      <div class="field-label">Yorumu</div>
+      <p class="comment-text">&ldquo;{{.LastCommentText}}&rdquo;</p>
+      {{end}}
+
+      {{if .LastSentText}}
+      <div class="field-label">Gönderdiğimiz Mesaj</div>
+      <p class="reply-text">{{.LastSentText}}</p>
+      {{end}}
+
+      <div class="status-row">
+        <span class="status-label">{{.MessageCount}} mesaj &middot; son {{.LastSentAt.Format "02 Jan 15:04"}}</span>
+      </div>
     </div>
   </div>
 {{end}}
