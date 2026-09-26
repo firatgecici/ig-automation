@@ -27,7 +27,17 @@
       <span class="stat-value">{{len .Comments}}</span>
       <span class="stat-label">Aktivite</span>
     </div>
+    <div class="stat">
+      <span class="stat-value">{{relativeTime .CreatedAt}}</span>
+      <span class="stat-label">Başladı</span>
+    </div>
   </div>
+  {{if .DMMessage}}
+  <div class="dm-preview-block">
+    <div class="field-label">Gönderilen DM</div>
+    <p class="dm-preview">{{.DMMessage}}</p>
+  </div>
+  {{end}}
 </div>
 
 <h2 class="section-heading">Aktivite ({{len .Comments}})</h2>
@@ -51,7 +61,7 @@
       <p class="comment-quote">&ldquo;{{.CommentText}}&rdquo;</p>
       {{end}}
       {{if .PublicReplyText}}
-      <p class="reply-quote">{{.PublicReplyText}}</p>
+      <p class="reply-quote"><span class="reply-quote-label">↩</span> {{.PublicReplyText}}</p>
       {{end}}
       <div class="comment-row-badges">
         {{if .PublicReplyStatus}}<span class="badge {{statusBadgeClass .PublicReplyStatus}}">↩ {{if eq .PublicReplyStatus "sent"}}Yanıtlandı{{else}}{{.PublicReplyStatus}}{{end}}</span>{{end}}

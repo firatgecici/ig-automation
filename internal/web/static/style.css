@@ -669,6 +669,28 @@ a.automation-card:hover {
   margin-bottom: 8px;
 }
 
+.dm-preview-block {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.dm-preview-block .dm-preview {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.reply-quote-label {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
 .avatar-lg {
   width: 40px;
   height: 40px;
