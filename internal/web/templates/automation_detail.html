@@ -1,6 +1,9 @@
 {{define "content"}}
 <div class="page-header">
-  <h1>{{if .Title}}{{.Title}}{{else}}Otomasyon Detayı{{end}}</h1>
+  <div class="page-header-left">
+    <a href="/automations" class="back-btn" aria-label="Geri">&#8592;</a>
+    <h1>{{if .Title}}{{.Title}}{{else}}Otomasyon Detayı{{end}}</h1>
+  </div>
   <a href="/automations/{{.ID}}/edit" class="btn btn-primary btn-small">Düzenle</a>
 </div>
 

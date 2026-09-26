@@ -1,6 +1,9 @@
 {{define "content"}}
 <div class="page-header">
-  <h1>{{if .IsEdit}}Otomasyonu Düzenle{{else}}Yeni Otomasyon{{end}}</h1>
+  <div class="page-header-left">
+    <a href="{{if .IsEdit}}/automations/{{.ID}}{{else}}/automations{{end}}" class="back-btn" aria-label="Geri">&#8592;</a>
+    <h1>{{if .IsEdit}}Otomasyonu Düzenle{{else}}Yeni Otomasyon{{end}}</h1>
+  </div>
 </div>
 
 {{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
@@ -66,7 +69,7 @@
 
   <div class="form-actions">
     <button type="submit" class="btn btn-primary">Kaydet</button>
-    <a class="btn btn-secondary" href="/automations">İptal</a>
+    <a class="btn btn-secondary" href="{{if .IsEdit}}/automations/{{.ID}}{{else}}/automations{{end}}">İptal</a>
   </div>
 </form>
 {{end}}

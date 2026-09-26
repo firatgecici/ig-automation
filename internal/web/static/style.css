@@ -42,6 +42,10 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -49,6 +53,9 @@ body {
   color: var(--color-text);
   line-height: 1.5;
   transition: background-color 0.15s ease, color 0.15s ease;
+  overflow-x: hidden;
+  /* safe area for iOS PWA home indicator */
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 a {
@@ -62,6 +69,8 @@ a {
   position: sticky;
   top: 0;
   z-index: 10;
+  /* safe area for iOS PWA status bar */
+  padding-top: env(safe-area-inset-top);
 }
 
 .topbar-inner {
@@ -131,6 +140,37 @@ a {
 .page-header h1 {
   font-size: 1.4rem;
   margin: 0;
+}
+
+.page-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.page-header-left h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--color-muted-bg);
+  color: var(--color-text);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.back-btn:hover {
+  background: var(--color-border);
 }
 
 .empty-state {
