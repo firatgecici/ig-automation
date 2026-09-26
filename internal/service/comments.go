@@ -60,6 +60,38 @@ func (s *Service) ListRecentComments(ctx context.Context, before time.Time, limi
 	return result, nil
 }
 
+func (s *Service) ListCommentsByAutomation(ctx context.Context, automationID int64, limit int32) ([]CommentOutcome, error) {
+	rows, err := s.store.ListCommentsByAutomation(ctx, gen.ListCommentsByAutomationParams{
+		MatchedAutomationID: sql.NullInt64{Int64: automationID, Valid: true},
+		Limit:               limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]CommentOutcome, len(rows))
+	for i, r := range rows {
+		result[i] = CommentOutcome{
+			ID:                  r.ID,
+			IGCommentID:         r.IgCommentID,
+			MediaID:             r.MediaID,
+			CommenterIGUserID:   r.CommenterIgUserID,
+			CommenterUsername:   r.CommenterUsername.String,
+			CommentText:         r.CommentText,
+			MatchedAutomationID: nullInt64Ptr(r.MatchedAutomationID),
+			ReceivedAt:          r.ReceivedAt,
+			CommentCreatedAt:    nullTimePtr(r.CommentCreatedAt),
+			PublicReplyStatus:   nullReplyStatusString(r.PublicReplyStatus),
+			PublicReplyError:    r.PublicReplyError.String,
+			PublicReplyText:     r.PublicReplyText.String,
+			DMStatus:            nullReplyStatusString(r.DmStatus),
+			DMError:             r.DmError.String,
+			DMText:              r.DmText.String,
+		}
+	}
+	return result, nil
+}
+
 func nullInt64Ptr(n sql.NullInt64) *int64 {
 	if !n.Valid {
 		return nil

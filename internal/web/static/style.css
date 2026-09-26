@@ -611,6 +611,26 @@ a.automation-card:hover {
   margin-bottom: var(--spacing);
 }
 
+.section-heading {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 24px 0 12px;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.detail-meta {
+  margin-bottom: 8px;
+}
+
+.avatar-lg {
+  width: 40px;
+  height: 40px;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
 .recipient-card {
   display: flex;
   gap: 12px;

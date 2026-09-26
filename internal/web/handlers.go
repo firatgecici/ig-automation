@@ -286,6 +286,65 @@ func (h *Handler) listRecipients(w http.ResponseWriter, r *http.Request) {
 	h.render(w, "recipients_list.html", recipientsListData{Count: count, Recipients: recipients})
 }
 
+type automationDetailData struct {
+	automationView
+	Comments   []service.CommentOutcome
+	Recipients []service.MessagedUser
+}
+
+const detailCommentsLimit = 50
+
+func (h *Handler) automationDetail(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	a, err := h.svc.GetAutomation(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, service.ErrNotFound) {
+			http.NotFound(w, r)
+		} else {
+			h.log.Error("get automation failed", "error", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+		}
+		return
+	}
+
+	view := automationView{Automation: a}
+	if count, err := h.svc.CountAutomationSends(r.Context(), id); err == nil {
+		view.SendCount = count
+	}
+	if media, err := h.svc.GetMedia(r.Context(), a.MediaID); err == nil {
+		view.Title = firstSentence(media.Caption)
+		view.ThumbnailURL = media.ThumbnailURL
+		if view.ThumbnailURL == "" {
+			view.ThumbnailURL = media.MediaURL
+		}
+	}
+
+	comments, err := h.svc.ListCommentsByAutomation(r.Context(), id, detailCommentsLimit)
+	if err != nil {
+		h.log.Error("list comments by automation failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	recipients, err := h.svc.ListMessagedUsersByAutomation(r.Context(), id)
+	if err != nil {
+		h.log.Error("list recipients by automation failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	h.render(w, "automation_detail.html", automationDetailData{
+		automationView: view,
+		Comments:       comments,
+		Recipients:     recipients,
+	})
+}
+
 func parseID(r *http.Request) (int64, error) {
 	return strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 }

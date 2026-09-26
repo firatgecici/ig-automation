@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
 
@@ -20,6 +21,28 @@ type MessagedUser struct {
 // at least one successfully sent DM.
 func (s *Service) CountMessagedUsers(ctx context.Context) (int64, error) {
 	return s.store.CountDMRecipients(ctx)
+}
+
+// ListMessagedUsersByAutomation returns recipients for a specific automation,
+// using stored commenter_username without Graph API calls.
+func (s *Service) ListMessagedUsersByAutomation(ctx context.Context, automationID int64) ([]MessagedUser, error) {
+	rows, err := s.store.ListDMRecipientsByAutomation(ctx, sql.NullInt64{Int64: automationID, Valid: true})
+	if err != nil {
+		return nil, err
+	}
+
+	users := make([]MessagedUser, len(rows))
+	for i, r := range rows {
+		users[i] = MessagedUser{
+			IGUserID:        r.CommenterIgUserID,
+			Username:        r.CommenterUsername,
+			MessageCount:    r.MessageCount,
+			LastSentAt:      r.LastSentAt,
+			LastSentText:    r.LastSentText,
+			LastCommentText: r.LastCommentText,
+		}
+	}
+	return users, nil
 }
 
 // ListMessagedUsers returns every distinct user who has received a

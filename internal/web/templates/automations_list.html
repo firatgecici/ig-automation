@@ -10,7 +10,7 @@
 
 <div class="card-grid">
 {{range .Automations}}
-  <a class="card automation-card" href="/automations/{{.ID}}/edit">
+  <a class="card automation-card" href="/automations/{{.ID}}">
     <div class="automation-card-top">
       {{if .ThumbnailURL}}
       <img class="automation-thumb" src="{{.ThumbnailURL}}" alt="{{.Title}}" loading="lazy">

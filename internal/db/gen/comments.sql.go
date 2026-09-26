@@ -101,6 +101,82 @@ func (q *Queries) GetCommentByIGCommentID(ctx context.Context, igCommentID strin
 	return i, err
 }
 
+const listCommentsByAutomation = `-- name: ListCommentsByAutomation :many
+SELECT
+    c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.comment_text,
+    c.matched_automation_id, c.received_at, c.comment_created_at,
+    pr.status AS public_reply_status, pr.error_detail AS public_reply_error, pr.sent_text AS public_reply_text,
+    dm.status AS dm_status, dm.error_detail AS dm_error, dm.sent_text AS dm_text
+FROM comments c
+LEFT JOIN reply_log pr ON pr.comment_id = c.id AND pr.channel = 'public_reply'
+LEFT JOIN reply_log dm ON dm.comment_id = c.id AND dm.channel = 'dm'
+WHERE c.matched_automation_id = $1
+ORDER BY c.received_at DESC
+LIMIT $2
+`
+
+type ListCommentsByAutomationParams struct {
+	MatchedAutomationID sql.NullInt64 `json:"matched_automation_id"`
+	Limit               int32         `json:"limit"`
+}
+
+type ListCommentsByAutomationRow struct {
+	ID                  int64           `json:"id"`
+	IgCommentID         string          `json:"ig_comment_id"`
+	MediaID             string          `json:"media_id"`
+	CommenterIgUserID   string          `json:"commenter_ig_user_id"`
+	CommenterUsername   sql.NullString  `json:"commenter_username"`
+	CommentText         string          `json:"comment_text"`
+	MatchedAutomationID sql.NullInt64   `json:"matched_automation_id"`
+	ReceivedAt          time.Time       `json:"received_at"`
+	CommentCreatedAt    sql.NullTime    `json:"comment_created_at"`
+	PublicReplyStatus   NullReplyStatus `json:"public_reply_status"`
+	PublicReplyError    sql.NullString  `json:"public_reply_error"`
+	PublicReplyText     sql.NullString  `json:"public_reply_text"`
+	DmStatus            NullReplyStatus `json:"dm_status"`
+	DmError             sql.NullString  `json:"dm_error"`
+	DmText              sql.NullString  `json:"dm_text"`
+}
+
+func (q *Queries) ListCommentsByAutomation(ctx context.Context, arg ListCommentsByAutomationParams) ([]ListCommentsByAutomationRow, error) {
+	rows, err := q.db.QueryContext(ctx, listCommentsByAutomation, arg.MatchedAutomationID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCommentsByAutomationRow
+	for rows.Next() {
+		var i ListCommentsByAutomationRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.IgCommentID,
+			&i.MediaID,
+			&i.CommenterIgUserID,
+			&i.CommenterUsername,
+			&i.CommentText,
+			&i.MatchedAutomationID,
+			&i.ReceivedAt,
+			&i.CommentCreatedAt,
+			&i.PublicReplyStatus,
+			&i.PublicReplyError,
+			&i.PublicReplyText,
+			&i.DmStatus,
+			&i.DmError,
+			&i.DmText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDMRecipients = `-- name: ListDMRecipients :many
 SELECT
     c.commenter_ig_user_id,
@@ -134,6 +210,60 @@ func (q *Queries) ListDMRecipients(ctx context.Context) ([]ListDMRecipientsRow, 
 		var i ListDMRecipientsRow
 		if err := rows.Scan(
 			&i.CommenterIgUserID,
+			&i.MessageCount,
+			&i.LastSentAt,
+			&i.LastSentText,
+			&i.LastCommentText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDMRecipientsByAutomation = `-- name: ListDMRecipientsByAutomation :many
+SELECT
+    c.commenter_ig_user_id,
+    coalesce(max(c.commenter_username), '')::text AS commenter_username,
+    count(*) AS message_count,
+    max(c.received_at)::timestamptz AS last_sent_at,
+    coalesce((array_agg(rl.sent_text ORDER BY c.received_at DESC))[1], '')::text AS last_sent_text,
+    coalesce((array_agg(c.comment_text ORDER BY c.received_at DESC))[1], '')::text AS last_comment_text
+FROM comments c
+JOIN reply_log rl ON rl.comment_id = c.id
+WHERE rl.channel = 'dm' AND rl.status = 'sent' AND c.matched_automation_id = $1
+GROUP BY c.commenter_ig_user_id
+ORDER BY last_sent_at DESC
+`
+
+type ListDMRecipientsByAutomationRow struct {
+	CommenterIgUserID string    `json:"commenter_ig_user_id"`
+	CommenterUsername string    `json:"commenter_username"`
+	MessageCount      int64     `json:"message_count"`
+	LastSentAt        time.Time `json:"last_sent_at"`
+	LastSentText      string    `json:"last_sent_text"`
+	LastCommentText   string    `json:"last_comment_text"`
+}
+
+func (q *Queries) ListDMRecipientsByAutomation(ctx context.Context, matchedAutomationID sql.NullInt64) ([]ListDMRecipientsByAutomationRow, error) {
+	rows, err := q.db.QueryContext(ctx, listDMRecipientsByAutomation, matchedAutomationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDMRecipientsByAutomationRow
+	for rows.Next() {
+		var i ListDMRecipientsByAutomationRow
+		if err := rows.Scan(
+			&i.CommenterIgUserID,
+			&i.CommenterUsername,
 			&i.MessageCount,
 			&i.LastSentAt,
 			&i.LastSentText,
