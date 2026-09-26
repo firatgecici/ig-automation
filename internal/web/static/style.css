@@ -485,9 +485,13 @@ a.automation-card:hover {
 }
 
 .btn-secondary {
-  background: var(--color-surface);
+  background: var(--color-muted-bg);
   color: var(--color-text);
   border-color: var(--color-border);
+}
+
+.btn-secondary:hover {
+  background: var(--color-border);
 }
 
 .btn-danger {
@@ -496,13 +500,13 @@ a.automation-card:hover {
 }
 
 .btn-outline {
-  background: none;
+  background: var(--color-muted-bg);
   border-color: var(--color-border);
   color: var(--color-text-muted);
 }
 
 .btn-outline:hover {
-  background: var(--color-muted-bg);
+  background: var(--color-border);
 }
 
 .form {
