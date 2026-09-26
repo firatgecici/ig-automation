@@ -47,13 +47,13 @@
         {{range .Input.ReplyVariants}}
         <div class="variant-row">
           <input type="text" name="reply_variant" value="{{.}}" required>
-          <button type="button" class="btn btn-danger btn-small remove-variant">Kaldır</button>
+          <button type="button" class="btn btn-outline btn-small remove-variant">Kaldır</button>
         </div>
         {{end}}
       {{else}}
         <div class="variant-row">
           <input type="text" name="reply_variant" required>
-          <button type="button" class="btn btn-danger btn-small remove-variant">Kaldır</button>
+          <button type="button" class="btn btn-outline btn-small remove-variant">Kaldır</button>
         </div>
       {{end}}
     </div>

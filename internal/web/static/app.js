@@ -63,7 +63,7 @@
 
     var removeBtn = document.createElement("button");
     removeBtn.type = "button";
-    removeBtn.className = "btn btn-danger btn-small remove-variant";
+    removeBtn.className = "btn btn-outline btn-small remove-variant";
     removeBtn.textContent = "Kaldır";
 
     row.appendChild(input);
