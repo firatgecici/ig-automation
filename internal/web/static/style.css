@@ -118,13 +118,13 @@ a {
 
 .automation-card-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
 }
 
 .automation-thumb {
-  width: 88px;
-  aspect-ratio: 16 / 9;
+  width: 54px;
+  aspect-ratio: 9 / 16;
   object-fit: cover;
   border-radius: 8px;
   flex-shrink: 0;
@@ -135,7 +135,13 @@ a {
   min-width: 0;
 }
 
-.automation-card-info .card-title,
+.automation-card-info .card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .automation-card-info .media-id {
   margin: 0;
 }
@@ -270,8 +276,8 @@ a {
 }
 
 .post-preview-thumb {
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  aspect-ratio: 9 / 16;
   object-fit: cover;
   border-radius: 6px;
   flex-shrink: 0;
@@ -329,6 +335,24 @@ a {
 
 .chip-muted {
   font-style: italic;
+}
+
+.suggestion-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.chip-suggestion {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.chip-suggestion:hover {
+  background: var(--color-muted-bg);
 }
 
 .field-label {
@@ -534,9 +558,9 @@ a {
 
 .media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
   gap: 8px;
-  max-height: 360px;
+  max-height: 420px;
   overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--color-border);
@@ -549,7 +573,7 @@ a {
   overflow: hidden;
   cursor: pointer;
   border: 2px solid transparent;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 9 / 16;
   background: var(--color-muted-bg);
 }
 

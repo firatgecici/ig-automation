@@ -77,6 +77,25 @@
     updateAddVariantVisibility();
   }
 
+  document.querySelectorAll(".chip-suggestion").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.dataset.suggestion;
+      if (!variantList) return;
+
+      var inputs = variantList.querySelectorAll('input[name="reply_variant"]');
+      for (var i = 0; i < inputs.length; i++) {
+        if (!inputs[i].value.trim()) {
+          inputs[i].value = text;
+          return;
+        }
+      }
+      if (variantList.children.length < MAX_VARIANTS) {
+        variantList.appendChild(makeVariantRow(text));
+        updateAddVariantVisibility();
+      }
+    });
+  });
+
   var mediaPicker = document.getElementById("media-picker");
   var mediaIdInput = document.getElementById("media-id-input");
   var loadMoreBtn = document.getElementById("load-more-media");

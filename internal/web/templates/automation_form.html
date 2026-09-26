@@ -29,11 +29,19 @@
 
   <div class="form-group">
     <label>DM Mesajı</label>
-    <textarea name="dm_message" rows="3" required>{{.Input.DMMessage}}</textarea>
+    <textarea name="dm_message" rows="6" required>{{.Input.DMMessage}}</textarea>
+    <p class="hint">"[Bilgiyi buraya ekleyin]" kısmını kendi bilgin (link, cevap vb.) ile değiştir, geri kalanı olduğu gibi kalabilir.</p>
   </div>
 
   <div class="form-group">
     <label>Yanıt Varyantları (1-3 adet)</label>
+    {{if .ReplySuggestions}}
+    <div class="suggestion-row">
+      {{range .ReplySuggestions}}
+      <button type="button" class="chip chip-suggestion" data-suggestion="{{.}}">{{.}}</button>
+      {{end}}
+    </div>
+    {{end}}
     <div id="variant-list">
       {{if .Input.ReplyVariants}}
         {{range .Input.ReplyVariants}}

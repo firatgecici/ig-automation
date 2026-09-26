@@ -63,34 +63,62 @@ func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
 	h.render(w, "automations_list.html", automationsListData{Automations: views})
 }
 
+const titleMaxLen = 100
+
 // firstSentence extracts a short, display-friendly title from an Instagram
 // caption: everything up to the first sentence-ending punctuation or
-// newline, capped at 100 characters as a fallback for run-on captions.
+// newline, always capped at titleMaxLen runes (rune-based so multi-byte
+// emoji in captions don't get cut mid-sequence).
 func firstSentence(caption string) string {
 	caption = strings.TrimSpace(caption)
 	if caption == "" {
 		return ""
 	}
+
 	if end := strings.IndexAny(caption, ".!?\n"); end != -1 {
-		return strings.TrimSpace(caption[:end+1])
+		caption = strings.TrimSpace(caption[:end+1])
 	}
-	if len(caption) > 100 {
-		return strings.TrimSpace(caption[:100]) + "…"
+
+	runes := []rune(caption)
+	if len(runes) > titleMaxLen {
+		return string(runes[:titleMaxLen]) + "…"
 	}
 	return caption
 }
 
 type automationFormData struct {
-	IsEdit       bool
-	ID           int64
-	Input        service.AutomationInput
-	Error        string
-	ThumbnailURL string
-	Title        string
+	IsEdit           bool
+	ID               int64
+	Input            service.AutomationInput
+	Error            string
+	ThumbnailURL     string
+	Title            string
+	ReplySuggestions []string
+}
+
+// defaultDMTemplate is the starting point for a new automation's DM: a fixed
+// friendly opener and closer around a placeholder the user replaces with the
+// actual info (link, answer, etc.) for that automation.
+const defaultDMTemplate = "Merhaba, bize ulaştığınız için çok teşekkür ederiz. 😊\n\n[Bilgiyi buraya ekleyin]\n\nBizi takip etmeyi unutmayın! 🙌"
+
+// replySuggestions are generic public-reply starters, genericized from
+// message patterns that have worked well in practice — offered as one-click
+// fill-ins so the user isn't starting from a blank input.
+var replySuggestions = []string{
+	"Mesaj olarak ilettik 🙌",
+	"Detaylar DM'de! 😊",
+	"Mesajlarınızı kontrol edebilirsiniz ☺️",
+	"Bilgileri mesaj kutunuzda paylaştık 🎉",
 }
 
 func (h *Handler) newAutomationForm(w http.ResponseWriter, r *http.Request) {
-	h.render(w, "automation_form.html", automationFormData{IsEdit: false})
+	h.render(w, "automation_form.html", automationFormData{
+		IsEdit: false,
+		Input: service.AutomationInput{
+			DMMessage: defaultDMTemplate,
+		},
+		ReplySuggestions: replySuggestions,
+	})
 }
 
 func (h *Handler) editAutomationForm(w http.ResponseWriter, r *http.Request) {
@@ -121,6 +149,7 @@ func (h *Handler) editAutomationForm(w http.ResponseWriter, r *http.Request) {
 			Active:        a.Active,
 			ReplyVariants: a.ReplyVariants,
 		},
+		ReplySuggestions: replySuggestions,
 	}
 
 	if media, err := h.svc.GetMedia(r.Context(), a.MediaID); err == nil {
@@ -197,10 +226,11 @@ func (h *Handler) renderFormError(w http.ResponseWriter, isEdit bool, id int64, 
 	}
 	w.WriteHeader(http.StatusUnprocessableEntity)
 	h.render(w, "automation_form.html", automationFormData{
-		IsEdit: isEdit,
-		ID:     id,
-		Input:  input,
-		Error:  err.Error(),
+		IsEdit:           isEdit,
+		ID:               id,
+		Input:            input,
+		Error:            err.Error(),
+		ReplySuggestions: replySuggestions,
 	})
 }
 
