@@ -31,69 +31,57 @@
   </div>
 </div>
 
-<h2 class="section-heading">Yorumlar</h2>
+<h2 class="section-heading">Yorumlar ({{len .Comments}})</h2>
 {{if not .Comments}}
 <p class="empty-state">Bu otomasyona ait yorum yok.</p>
 {{else}}
-<div class="card-grid">
+<div class="comment-list">
 {{range .Comments}}
-  <div class="card recipient-card">
-    <div class="commenter-avatar">{{if .CommenterUsername}}{{slice .CommenterUsername 0 1}}{{else}}?{{end}}</div>
-    <div class="recipient-info">
-      <div class="recipient-name">{{if .CommenterUsername}}@{{.CommenterUsername}}{{else}}{{.CommenterIGUserID}}{{end}}</div>
-      <div class="timestamp">{{.ReceivedAt.Format "02 Jan 15:04"}}</div>
-
+  <div class="comment-row">
+    <div class="commenter-avatar commenter-avatar-sm">{{if .CommenterUsername}}{{slice .CommenterUsername 0 1}}{{else}}?{{end}}</div>
+    <div class="comment-row-body">
+      <div class="comment-row-top">
+        <span class="commenter">{{if .CommenterUsername}}@{{.CommenterUsername}}{{else}}{{.CommenterIGUserID}}{{end}}</span>
+        <span class="timestamp">{{.ReceivedAt.Format "02 Jan 15:04"}}</span>
+      </div>
       {{if .CommentText}}
-      <div class="field-label">Yorumu</div>
-      <p class="comment-text">&ldquo;{{.CommentText}}&rdquo;</p>
+      <p class="comment-quote">&ldquo;{{.CommentText}}&rdquo;</p>
       {{end}}
-
       {{if .PublicReplyText}}
-      <div class="field-label">Yanıt</div>
-      <p class="reply-text">{{.PublicReplyText}}</p>
+      <p class="reply-quote">{{.PublicReplyText}}</p>
       {{end}}
-
-      {{if .DMText}}
-      <div class="field-label">DM</div>
-      <p class="reply-text">{{.DMText}}</p>
-      {{end}}
+      <div class="comment-row-badges">
+        {{if .PublicReplyStatus}}<span class="badge {{statusBadgeClass .PublicReplyStatus}}">↩ {{if eq .PublicReplyStatus "sent"}}Yanıtlandı{{else}}{{.PublicReplyStatus}}{{end}}</span>{{end}}
+        {{if .DMStatus}}<span class="badge {{statusBadgeClass .DMStatus}}">✉ {{if eq .DMStatus "sent"}}DM İletildi{{else if eq .DMStatus "failed"}}DM Başarısız{{else}}{{.DMStatus}}{{end}}</span>{{end}}
+      </div>
     </div>
   </div>
 {{end}}
 </div>
 {{end}}
 
-<h2 class="section-heading">Mesaj Gönderilenler</h2>
+<h2 class="section-heading">Mesaj Gönderilenler ({{len .Recipients}})</h2>
 {{if not .Recipients}}
 <p class="empty-state">Bu otomasyon için DM gönderilmiş kullanıcı yok.</p>
 {{else}}
-<div class="card-grid">
+<div class="comment-list">
 {{range .Recipients}}
-  <div class="card recipient-card">
+  <div class="comment-row">
     {{if .ProfilePicURL}}
-    <img class="avatar" src="{{.ProfilePicURL}}" alt="{{.Username}}">
+    <img class="avatar commenter-avatar-sm" src="{{.ProfilePicURL}}" alt="{{.Username}}" style="border-radius:50%;object-fit:cover;">
     {{else}}
-    <div class="avatar commenter-avatar avatar-lg">{{if .Username}}{{slice .Username 0 1}}{{else}}?{{end}}</div>
+    <div class="commenter-avatar commenter-avatar-sm">{{if .Username}}{{slice .Username 0 1}}{{else}}?{{end}}</div>
     {{end}}
-    <div class="recipient-info">
-      {{if .Username}}
-      <div class="recipient-name">@{{.Username}}</div>
-      {{else}}
-      <div class="recipient-name">{{.IGUserID}}</div>
-      {{end}}
-
+    <div class="comment-row-body">
+      <div class="comment-row-top">
+        <span class="commenter">{{if .Username}}@{{.Username}}{{else}}{{.IGUserID}}{{end}}</span>
+        <span class="timestamp">{{.LastSentAt.Format "02 Jan 15:04"}}</span>
+      </div>
       {{if .LastCommentText}}
-      <div class="field-label">Yorumu</div>
-      <p class="comment-text">&ldquo;{{.LastCommentText}}&rdquo;</p>
+      <p class="comment-quote">&ldquo;{{.LastCommentText}}&rdquo;</p>
       {{end}}
-
-      {{if .LastSentText}}
-      <div class="field-label">Gönderdiğimiz Mesaj</div>
-      <p class="reply-text">{{.LastSentText}}</p>
-      {{end}}
-
-      <div class="status-row">
-        <span class="status-label">{{.MessageCount}} mesaj &middot; son {{.LastSentAt.Format "02 Jan 15:04"}}</span>
+      <div class="comment-row-badges">
+        <span class="badge badge-success">✉ {{.MessageCount}}× İletildi</span>
       </div>
     </div>
   </div>
