@@ -32,11 +32,12 @@ docker-logs:
 	docker compose logs -f app
 
 deploy:
-	@echo "→ Syncing files to NAS..."
-	tar czf - --exclude='.git' --exclude='bin' --exclude='.claude' --exclude='._*' . \
-	  | ssh -i ~/.ssh/id_ed25519_ugreen_nas -o ControlPath=none $(NAS_HOST) \
-	    "tar xzf - -C $(NAS_DIR)/" 2>&1 | grep -v "post-quantum\|WARNING\|openssh\|LIBARCHIVE"
+	@echo "→ Packaging files..."
+	@tar czf /tmp/ig-automation-deploy.tar.gz --exclude='.git' --exclude='bin' --exclude='.claude' --exclude='._*' .
+	@echo "→ Uploading to NAS..."
+	@cat /tmp/ig-automation-deploy.tar.gz | $(NAS_SSH) $(NAS_HOST) "cat > $(NAS_DIR)/deploy.tar.gz"
+	@$(NAS_SSH) $(NAS_HOST) "cd $(NAS_DIR) && tar xzf deploy.tar.gz && rm deploy.tar.gz"
 	@echo "→ Building and restarting containers..."
-	$(NAS_SSH) $(NAS_HOST) "cd $(NAS_DIR) && docker compose up -d --build" 2>&1 | tail -12
-	@sleep 2
+	$(NAS_SSH) $(NAS_HOST) "cd $(NAS_DIR) && docker compose up -d --build --force-recreate" 2>&1 | tail -12
+	@sleep 3
 	@curl -s -o /dev/null -w "healthz: %{http_code}\n" http://192.168.2.131:8080/healthz
