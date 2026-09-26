@@ -29,6 +29,7 @@ type Querier interface {
 	ListCommentsByAutomation(ctx context.Context, arg ListCommentsByAutomationParams) ([]ListCommentsByAutomationRow, error)
 	ListDMRecipients(ctx context.Context) ([]ListDMRecipientsRow, error)
 	ListDMRecipientsByAutomation(ctx context.Context, matchedAutomationID sql.NullInt64) ([]ListDMRecipientsByAutomationRow, error)
+	ListDistinctCommentersWithoutUsername(ctx context.Context) ([]string, error)
 	ListIGAccounts(ctx context.Context) ([]IgAccount, error)
 	ListRecentCommentsWithOutcomes(ctx context.Context, arg ListRecentCommentsWithOutcomesParams) ([]ListRecentCommentsWithOutcomesRow, error)
 	ListReplyLogForComment(ctx context.Context, commentID int64) ([]ReplyLog, error)
@@ -38,6 +39,7 @@ type Querier interface {
 	SetNextVariantIndex(ctx context.Context, arg SetNextVariantIndexParams) error
 	SoftDeleteAutomation(ctx context.Context, id int64) error
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
+	UpdateCommenterUsernameForUserID(ctx context.Context, arg UpdateCommenterUsernameForUserIDParams) error
 	UpdateReplyOutcome(ctx context.Context, arg UpdateReplyOutcomeParams) error
 	UpsertIGAccount(ctx context.Context, arg UpsertIGAccountParams) (IgAccount, error)
 }

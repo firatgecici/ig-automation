@@ -52,6 +52,7 @@ func NewRouter(svc *service.Service, log *slog.Logger) chi.Router {
 	r.Post("/automations/{id}/delete", h.deleteAutomation)
 	r.Get("/comments", h.listComments)
 	r.Get("/recipients", h.listRecipients)
+	r.Post("/admin/backfill-usernames", h.backfillUsernames)
 
 	return r
 }

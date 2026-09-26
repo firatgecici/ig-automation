@@ -60,6 +60,16 @@ WHERE c.matched_automation_id = $1
 ORDER BY c.received_at DESC
 LIMIT $2;
 
+-- name: ListDistinctCommentersWithoutUsername :many
+SELECT DISTINCT commenter_ig_user_id
+FROM comments
+WHERE commenter_username IS NULL;
+
+-- name: UpdateCommenterUsernameForUserID :exec
+UPDATE comments
+SET commenter_username = $2
+WHERE commenter_ig_user_id = $1 AND commenter_username IS NULL;
+
 -- name: ListDMRecipientsByAutomation :many
 SELECT
     c.commenter_ig_user_id,

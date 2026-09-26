@@ -282,6 +282,35 @@ func (q *Queries) ListDMRecipientsByAutomation(ctx context.Context, matchedAutom
 	return items, nil
 }
 
+const listDistinctCommentersWithoutUsername = `-- name: ListDistinctCommentersWithoutUsername :many
+SELECT DISTINCT commenter_ig_user_id
+FROM comments
+WHERE commenter_username IS NULL
+`
+
+func (q *Queries) ListDistinctCommentersWithoutUsername(ctx context.Context) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listDistinctCommentersWithoutUsername)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var commenter_ig_user_id string
+		if err := rows.Scan(&commenter_ig_user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, commenter_ig_user_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecentCommentsWithOutcomes = `-- name: ListRecentCommentsWithOutcomes :many
 SELECT
     c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.commenter_username, c.comment_text,
@@ -369,5 +398,21 @@ type SetMatchedAutomationParams struct {
 
 func (q *Queries) SetMatchedAutomation(ctx context.Context, arg SetMatchedAutomationParams) error {
 	_, err := q.db.ExecContext(ctx, setMatchedAutomation, arg.ID, arg.MatchedAutomationID)
+	return err
+}
+
+const updateCommenterUsernameForUserID = `-- name: UpdateCommenterUsernameForUserID :exec
+UPDATE comments
+SET commenter_username = $2
+WHERE commenter_ig_user_id = $1 AND commenter_username IS NULL
+`
+
+type UpdateCommenterUsernameForUserIDParams struct {
+	CommenterIgUserID string         `json:"commenter_ig_user_id"`
+	CommenterUsername sql.NullString `json:"commenter_username"`
+}
+
+func (q *Queries) UpdateCommenterUsernameForUserID(ctx context.Context, arg UpdateCommenterUsernameForUserIDParams) error {
+	_, err := q.db.ExecContext(ctx, updateCommenterUsernameForUserID, arg.CommenterIgUserID, arg.CommenterUsername)
 	return err
 }

@@ -60,6 +60,31 @@ func (s *Service) ListRecentComments(ctx context.Context, before time.Time, limi
 	return result, nil
 }
 
+// BackfillCommenterUsernames fetches usernames from the Instagram API for
+// every commenter that has no stored username, and updates the DB.
+// Best-effort: individual lookup failures are skipped. Returns count updated.
+func (s *Service) BackfillCommenterUsernames(ctx context.Context) (int, error) {
+	ids, err := s.store.ListDistinctCommentersWithoutUsername(ctx)
+	if err != nil {
+		return 0, err
+	}
+	updated := 0
+	for _, id := range ids {
+		user, err := s.ig.GetUser(ctx, id)
+		if err != nil || user.Username == "" {
+			continue
+		}
+		if err := s.store.UpdateCommenterUsernameForUserID(ctx, gen.UpdateCommenterUsernameForUserIDParams{
+			CommenterIgUserID: id,
+			CommenterUsername: sql.NullString{String: user.Username, Valid: true},
+		}); err != nil {
+			continue
+		}
+		updated++
+	}
+	return updated, nil
+}
+
 func (s *Service) ListCommentsByAutomation(ctx context.Context, automationID int64, limit int32) ([]CommentOutcome, error) {
 	rows, err := s.store.ListCommentsByAutomation(ctx, gen.ListCommentsByAutomationParams{
 		MatchedAutomationID: sql.NullInt64{Int64: automationID, Valid: true},

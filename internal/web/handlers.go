@@ -28,6 +28,7 @@ type automationView struct {
 
 type automationsListData struct {
 	Automations []automationView
+	Backfilled  string // non-empty after a backfill run
 }
 
 func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
@@ -60,7 +61,10 @@ func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.render(w, "automations_list.html", automationsListData{Automations: views})
+	h.render(w, "automations_list.html", automationsListData{
+		Automations: views,
+		Backfilled:  r.URL.Query().Get("backfilled"),
+	})
 }
 
 const titleMaxLen = 100
@@ -288,11 +292,10 @@ func (h *Handler) listRecipients(w http.ResponseWriter, r *http.Request) {
 
 type automationDetailData struct {
 	automationView
-	Comments   []service.CommentOutcome
-	Recipients []service.MessagedUser
+	Comments []service.CommentOutcome
 }
 
-const detailCommentsLimit = 50
+const detailCommentsLimit = 100
 
 func (h *Handler) automationDetail(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
@@ -331,18 +334,18 @@ func (h *Handler) automationDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	recipients, err := h.svc.ListMessagedUsersByAutomation(r.Context(), id)
-	if err != nil {
-		h.log.Error("list recipients by automation failed", "error", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-
 	h.render(w, "automation_detail.html", automationDetailData{
 		automationView: view,
 		Comments:       comments,
-		Recipients:     recipients,
 	})
+}
+
+func (h *Handler) backfillUsernames(w http.ResponseWriter, r *http.Request) {
+	n, err := h.svc.BackfillCommenterUsernames(r.Context())
+	if err != nil {
+		h.log.Error("backfill usernames failed", "error", err)
+	}
+	http.Redirect(w, r, "/automations?backfilled="+strconv.Itoa(n), http.StatusSeeOther)
 }
 
 func parseID(r *http.Request) (int64, error) {

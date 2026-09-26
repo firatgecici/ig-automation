@@ -646,6 +646,11 @@ a.automation-card:hover {
   color: var(--color-error-text);
 }
 
+.alert-success {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
 .stat-line {
   font-size: 1.1rem;
   margin-bottom: var(--spacing);
