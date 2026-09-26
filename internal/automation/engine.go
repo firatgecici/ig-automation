@@ -112,17 +112,17 @@ func (e *Engine) sendPublicReply(ctx context.Context, comment gen.Comment, match
 	variantText, err := nextVariant(ctx, e.store, matched.ID)
 	if err != nil {
 		e.log.Error("select reply variant failed", "comment_id", comment.ID, "automation_id", matched.ID, "error", err)
-		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusFailed, err.Error())
+		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusFailed, err.Error(), "")
 		return
 	}
 
 	if err := e.ig.PostCommentReply(ctx, comment.IgCommentID, variantText); err != nil {
 		e.log.Error("post comment reply failed", "comment_id", comment.ID, "error", err)
-		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusFailed, errorDetail(err))
+		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusFailed, errorDetail(err), "")
 		return
 	}
 
-	e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusSent, "")
+	e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusSent, "", variantText)
 }
 
 func (e *Engine) sendDM(ctx context.Context, comment gen.Comment, commentCreatedAt time.Time, matched gen.Automation) {
@@ -137,25 +137,26 @@ func (e *Engine) sendDM(ctx context.Context, comment gen.Comment, commentCreated
 	}
 
 	if !commentCreatedAt.IsZero() && time.Since(commentCreatedAt) > dmWindow {
-		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusSkippedWindowExpired, "")
+		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusSkippedWindowExpired, "", "")
 		return
 	}
 
 	if err := e.ig.SendPrivateReply(ctx, comment.IgCommentID, matched.DmMessage); err != nil {
 		e.log.Error("send private reply failed", "comment_id", comment.ID, "error", err)
-		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusFailed, errorDetail(err))
+		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusFailed, errorDetail(err), "")
 		return
 	}
 
-	e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusSent, "")
+	e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusSent, "", matched.DmMessage)
 }
 
-func (e *Engine) updateOutcome(ctx context.Context, commentID int64, channel gen.ReplyChannel, status gen.ReplyStatus, detail string) {
+func (e *Engine) updateOutcome(ctx context.Context, commentID int64, channel gen.ReplyChannel, status gen.ReplyStatus, detail, sentText string) {
 	err := e.store.UpdateReplyOutcome(ctx, gen.UpdateReplyOutcomeParams{
 		CommentID:   commentID,
 		Channel:     channel,
 		Status:      status,
 		ErrorDetail: sql.NullString{String: detail, Valid: detail != ""},
+		SentText:    sql.NullString{String: sentText, Valid: sentText != ""},
 	})
 	if err != nil {
 		e.log.Error("update reply outcome failed", "comment_id", commentID, "channel", channel, "error", err)

@@ -7,9 +7,13 @@
 
 <form method="post" action="{{if .IsEdit}}/automations/{{.ID}}/edit{{else}}/automations/new{{end}}" class="form">
   <div class="form-group">
-    <label>Bağlı Post (Media ID)</label>
+    <label>Bağlı Post</label>
     {{if .IsEdit}}
-      <input type="text" name="media_id" value="{{.Input.MediaID}}" required>
+      <input type="hidden" name="media_id" value="{{.Input.MediaID}}" required>
+      <div class="post-preview">
+        {{if .ThumbnailURL}}<img class="post-preview-thumb" src="{{.ThumbnailURL}}" alt="{{.Title}}">{{end}}
+        <p class="post-preview-title">{{if .Title}}{{.Title}}{{else}}(başlık alınamadı){{end}}</p>
+      </div>
       <p class="hint">Post bağlantısı oluşturulduktan sonra değiştirilemez — gerekirse yeni otomasyon oluştur.</p>
     {{else}}
       <input type="hidden" name="media_id" id="media-id-input" value="{{.Input.MediaID}}" required>

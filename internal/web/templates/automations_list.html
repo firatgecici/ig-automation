@@ -12,12 +12,13 @@
 {{range .Automations}}
   <div class="card">
     {{if .ThumbnailURL}}
-    <img class="card-thumbnail" src="{{.ThumbnailURL}}" alt="{{.Caption}}" loading="lazy">
+    <img class="card-thumbnail" src="{{.ThumbnailURL}}" alt="{{.Title}}" loading="lazy">
     {{end}}
     <div class="card-header">
       <span class="badge {{if .Active}}badge-success{{else}}badge-muted{{end}}">{{if .Active}}Aktif{{else}}Pasif{{end}}</span>
-      <span class="media-id">Post: {{.MediaID}}</span>
     </div>
+    <h2 class="card-title">{{if .Title}}{{.Title}}{{else}}(başlık alınamadı){{end}}</h2>
+    <p class="media-id">Post: {{.MediaID}}</p>
 
     {{if .Keywords}}
     <div class="chip-row">

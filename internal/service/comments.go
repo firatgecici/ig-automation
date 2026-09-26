@@ -19,8 +19,10 @@ type CommentOutcome struct {
 	CommentCreatedAt    *time.Time
 	PublicReplyStatus   string
 	PublicReplyError    string
+	PublicReplyText     string
 	DMStatus            string
 	DMError             string
+	DMText              string
 }
 
 // ListRecentComments returns comments received before the given time, most
@@ -47,8 +49,10 @@ func (s *Service) ListRecentComments(ctx context.Context, before time.Time, limi
 			CommentCreatedAt:    nullTimePtr(r.CommentCreatedAt),
 			PublicReplyStatus:   nullReplyStatusString(r.PublicReplyStatus),
 			PublicReplyError:    r.PublicReplyError.String,
+			PublicReplyText:     r.PublicReplyText.String,
 			DMStatus:            nullReplyStatusString(r.DmStatus),
 			DMError:             r.DmError.String,
+			DMText:              r.DmText.String,
 		}
 	}
 	return result, nil

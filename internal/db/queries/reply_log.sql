@@ -6,7 +6,7 @@ RETURNING *;
 
 -- name: UpdateReplyOutcome :exec
 UPDATE reply_log
-SET status = $3, error_detail = $4, attempted_at = now()
+SET status = $3, error_detail = $4, sent_text = $5, attempted_at = now()
 WHERE comment_id = $1 AND channel = $2;
 
 -- name: RecordReplyOutcomeDirect :one

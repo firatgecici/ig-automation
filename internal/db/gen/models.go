@@ -153,4 +153,5 @@ type ReplyLog struct {
 	Status      ReplyStatus    `json:"status"`
 	ErrorDetail sql.NullString `json:"error_detail"`
 	AttemptedAt time.Time      `json:"attempted_at"`
+	SentText    sql.NullString `json:"sent_text"`
 }

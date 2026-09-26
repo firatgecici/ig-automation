@@ -17,8 +17,10 @@ type commentOutcomeDTO struct {
 	CommentCreatedAt    *string `json:"comment_created_at,omitempty"`
 	PublicReplyStatus   string  `json:"public_reply_status,omitempty"`
 	PublicReplyError    string  `json:"public_reply_error,omitempty"`
+	PublicReplyText     string  `json:"public_reply_text,omitempty"`
 	DMStatus            string  `json:"dm_status,omitempty"`
 	DMError             string  `json:"dm_error,omitempty"`
+	DMText              string  `json:"dm_text,omitempty"`
 }
 
 const defaultCommentsLimit = 25
@@ -65,8 +67,10 @@ func (h *Handler) listComments(w http.ResponseWriter, r *http.Request) {
 			CommentCreatedAt:    createdAt,
 			PublicReplyStatus:   c.PublicReplyStatus,
 			PublicReplyError:    c.PublicReplyError,
+			PublicReplyText:     c.PublicReplyText,
 			DMStatus:            c.DMStatus,
 			DMError:             c.DMError,
+			DMText:              c.DMText,
 		}
 	}
 	writeJSON(w, http.StatusOK, dtos)

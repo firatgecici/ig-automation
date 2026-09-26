@@ -126,12 +126,12 @@ const listRecentCommentsWithOutcomes = `-- name: ListRecentCommentsWithOutcomes 
 SELECT
     c.id, c.ig_comment_id, c.media_id, c.commenter_ig_user_id, c.comment_text,
     c.matched_automation_id, c.received_at, c.comment_created_at,
-    pr.status AS public_reply_status, pr.error_detail AS public_reply_error,
-    dm.status AS dm_status, dm.error_detail AS dm_error
+    pr.status AS public_reply_status, pr.error_detail AS public_reply_error, pr.sent_text AS public_reply_text,
+    dm.status AS dm_status, dm.error_detail AS dm_error, dm.sent_text AS dm_text
 FROM comments c
 LEFT JOIN reply_log pr ON pr.comment_id = c.id AND pr.channel = 'public_reply'
 LEFT JOIN reply_log dm ON dm.comment_id = c.id AND dm.channel = 'dm'
-WHERE c.received_at < $1
+WHERE c.received_at < $1 AND c.matched_automation_id IS NOT NULL
 ORDER BY c.received_at DESC
 LIMIT $2
 `
@@ -152,8 +152,10 @@ type ListRecentCommentsWithOutcomesRow struct {
 	CommentCreatedAt    sql.NullTime    `json:"comment_created_at"`
 	PublicReplyStatus   NullReplyStatus `json:"public_reply_status"`
 	PublicReplyError    sql.NullString  `json:"public_reply_error"`
+	PublicReplyText     sql.NullString  `json:"public_reply_text"`
 	DmStatus            NullReplyStatus `json:"dm_status"`
 	DmError             sql.NullString  `json:"dm_error"`
+	DmText              sql.NullString  `json:"dm_text"`
 }
 
 func (q *Queries) ListRecentCommentsWithOutcomes(ctx context.Context, arg ListRecentCommentsWithOutcomesParams) ([]ListRecentCommentsWithOutcomesRow, error) {
@@ -176,8 +178,10 @@ func (q *Queries) ListRecentCommentsWithOutcomes(ctx context.Context, arg ListRe
 			&i.CommentCreatedAt,
 			&i.PublicReplyStatus,
 			&i.PublicReplyError,
+			&i.PublicReplyText,
 			&i.DmStatus,
 			&i.DmError,
+			&i.DmText,
 		); err != nil {
 			return nil, err
 		}

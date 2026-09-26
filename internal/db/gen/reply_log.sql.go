@@ -14,7 +14,7 @@ const claimReplyAttempt = `-- name: ClaimReplyAttempt :one
 INSERT INTO reply_log (comment_id, channel, status)
 VALUES ($1, $2, 'pending')
 ON CONFLICT (comment_id, channel) DO NOTHING
-RETURNING id, comment_id, channel, status, error_detail, attempted_at
+RETURNING id, comment_id, channel, status, error_detail, attempted_at, sent_text
 `
 
 type ClaimReplyAttemptParams struct {
@@ -32,12 +32,13 @@ func (q *Queries) ClaimReplyAttempt(ctx context.Context, arg ClaimReplyAttemptPa
 		&i.Status,
 		&i.ErrorDetail,
 		&i.AttemptedAt,
+		&i.SentText,
 	)
 	return i, err
 }
 
 const listReplyLogForComment = `-- name: ListReplyLogForComment :many
-SELECT id, comment_id, channel, status, error_detail, attempted_at FROM reply_log WHERE comment_id = $1 ORDER BY channel
+SELECT id, comment_id, channel, status, error_detail, attempted_at, sent_text FROM reply_log WHERE comment_id = $1 ORDER BY channel
 `
 
 func (q *Queries) ListReplyLogForComment(ctx context.Context, commentID int64) ([]ReplyLog, error) {
@@ -56,6 +57,7 @@ func (q *Queries) ListReplyLogForComment(ctx context.Context, commentID int64) (
 			&i.Status,
 			&i.ErrorDetail,
 			&i.AttemptedAt,
+			&i.SentText,
 		); err != nil {
 			return nil, err
 		}
@@ -74,7 +76,7 @@ const recordReplyOutcomeDirect = `-- name: RecordReplyOutcomeDirect :one
 INSERT INTO reply_log (comment_id, channel, status, error_detail)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (comment_id, channel) DO NOTHING
-RETURNING id, comment_id, channel, status, error_detail, attempted_at
+RETURNING id, comment_id, channel, status, error_detail, attempted_at, sent_text
 `
 
 type RecordReplyOutcomeDirectParams struct {
@@ -99,13 +101,14 @@ func (q *Queries) RecordReplyOutcomeDirect(ctx context.Context, arg RecordReplyO
 		&i.Status,
 		&i.ErrorDetail,
 		&i.AttemptedAt,
+		&i.SentText,
 	)
 	return i, err
 }
 
 const updateReplyOutcome = `-- name: UpdateReplyOutcome :exec
 UPDATE reply_log
-SET status = $3, error_detail = $4, attempted_at = now()
+SET status = $3, error_detail = $4, sent_text = $5, attempted_at = now()
 WHERE comment_id = $1 AND channel = $2
 `
 
@@ -114,6 +117,7 @@ type UpdateReplyOutcomeParams struct {
 	Channel     ReplyChannel   `json:"channel"`
 	Status      ReplyStatus    `json:"status"`
 	ErrorDetail sql.NullString `json:"error_detail"`
+	SentText    sql.NullString `json:"sent_text"`
 }
 
 func (q *Queries) UpdateReplyOutcome(ctx context.Context, arg UpdateReplyOutcomeParams) error {
@@ -122,6 +126,7 @@ func (q *Queries) UpdateReplyOutcome(ctx context.Context, arg UpdateReplyOutcome
 		arg.Channel,
 		arg.Status,
 		arg.ErrorDetail,
+		arg.SentText,
 	)
 	return err
 }

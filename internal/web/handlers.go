@@ -22,7 +22,7 @@ func (h *Handler) render(w http.ResponseWriter, name string, data any) {
 type automationView struct {
 	service.Automation
 	ThumbnailURL string
-	Caption      string
+	Title        string
 }
 
 type automationsListData struct {
@@ -46,7 +46,7 @@ func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
 			h.log.Warn("fetch media thumbnail failed", "media_id", a.MediaID, "error", err)
 			continue
 		}
-		views[i].Caption = media.Caption
+		views[i].Title = firstSentence(media.Caption)
 		views[i].ThumbnailURL = media.ThumbnailURL
 		if views[i].ThumbnailURL == "" {
 			views[i].ThumbnailURL = media.MediaURL
@@ -56,11 +56,30 @@ func (h *Handler) listAutomations(w http.ResponseWriter, r *http.Request) {
 	h.render(w, "automations_list.html", automationsListData{Automations: views})
 }
 
+// firstSentence extracts a short, display-friendly title from an Instagram
+// caption: everything up to the first sentence-ending punctuation or
+// newline, capped at 100 characters as a fallback for run-on captions.
+func firstSentence(caption string) string {
+	caption = strings.TrimSpace(caption)
+	if caption == "" {
+		return ""
+	}
+	if end := strings.IndexAny(caption, ".!?\n"); end != -1 {
+		return strings.TrimSpace(caption[:end+1])
+	}
+	if len(caption) > 100 {
+		return strings.TrimSpace(caption[:100]) + "…"
+	}
+	return caption
+}
+
 type automationFormData struct {
-	IsEdit bool
-	ID     int64
-	Input  service.AutomationInput
-	Error  string
+	IsEdit       bool
+	ID           int64
+	Input        service.AutomationInput
+	Error        string
+	ThumbnailURL string
+	Title        string
 }
 
 func (h *Handler) newAutomationForm(w http.ResponseWriter, r *http.Request) {
@@ -85,7 +104,7 @@ func (h *Handler) editAutomationForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.render(w, "automation_form.html", automationFormData{
+	data := automationFormData{
 		IsEdit: true,
 		ID:     a.ID,
 		Input: service.AutomationInput{
@@ -95,7 +114,19 @@ func (h *Handler) editAutomationForm(w http.ResponseWriter, r *http.Request) {
 			Active:        a.Active,
 			ReplyVariants: a.ReplyVariants,
 		},
-	})
+	}
+
+	if media, err := h.svc.GetMedia(r.Context(), a.MediaID); err == nil {
+		data.Title = firstSentence(media.Caption)
+		data.ThumbnailURL = media.ThumbnailURL
+		if data.ThumbnailURL == "" {
+			data.ThumbnailURL = media.MediaURL
+		}
+	} else {
+		h.log.Warn("fetch media thumbnail failed", "media_id", a.MediaID, "error", err)
+	}
+
+	h.render(w, "automation_form.html", data)
 }
 
 func parseFormInput(r *http.Request) service.AutomationInput {
