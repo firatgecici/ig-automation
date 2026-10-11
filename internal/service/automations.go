@@ -33,12 +33,21 @@ type AutomationInput struct {
 	ReplyVariants []string
 }
 
+// maxDMMessageLength matches Meta's own private-reply length limit (observed
+// in production: IGApiException, error_subcode 2534038, "Die Länge der
+// gesendeten Nachricht überschreitet 1.000 Zeichen") — rejected here at
+// save time instead of only failing silently later when the DM is sent.
+const maxDMMessageLength = 1000
+
 func validateAutomationInput(in AutomationInput) error {
 	if strings.TrimSpace(in.MediaID) == "" {
 		return fmt.Errorf("%w: media_id is required", ErrValidation)
 	}
 	if strings.TrimSpace(in.DMMessage) == "" {
 		return fmt.Errorf("%w: dm_message is required", ErrValidation)
+	}
+	if length := len([]rune(in.DMMessage)); length > maxDMMessageLength {
+		return fmt.Errorf("%w: dm_message must be %d characters or fewer (currently %d)", ErrValidation, maxDMMessageLength, length)
 	}
 	if len(in.ReplyVariants) < 1 || len(in.ReplyVariants) > 3 {
 		return fmt.Errorf("%w: reply_variants must have between 1 and 3 items", ErrValidation)

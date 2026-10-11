@@ -21,6 +21,21 @@
     });
   }
 
+  var dmMessageInput = document.getElementById("dm-message-input");
+  var dmMessageCounter = document.getElementById("dm-message-counter");
+  if (dmMessageInput && dmMessageCounter) {
+    var dmMessageMax = parseInt(dmMessageInput.getAttribute("maxlength"), 10) || 1000;
+    function updateDMCounter() {
+      // Count Unicode characters, not UTF-16 code units, so an emoji still
+      // counts as one — matches how the backend counts (len([]rune(...))).
+      var length = Array.from(dmMessageInput.value).length;
+      dmMessageCounter.textContent = length + "/" + dmMessageMax;
+      dmMessageCounter.classList.toggle("counter-warning", length > dmMessageMax * 0.9);
+    }
+    updateDMCounter();
+    dmMessageInput.addEventListener("input", updateDMCounter);
+  }
+
   document.querySelectorAll("form[data-confirm]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       if (!window.confirm(form.dataset.confirm)) {

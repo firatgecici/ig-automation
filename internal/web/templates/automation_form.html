@@ -32,7 +32,8 @@
 
   <div class="form-group">
     <label>DM Mesajı</label>
-    <textarea name="dm_message" rows="6" required>{{.Input.DMMessage}}</textarea>
+    <textarea name="dm_message" id="dm-message-input" rows="6" maxlength="1000" required>{{.Input.DMMessage}}</textarea>
+    <p class="hint"><span id="dm-message-counter">0/1000</span> — Instagram DM'lerde mesaj uzunluğu en fazla 1000 karakter olabilir.</p>
     <p class="hint">"[Bilgiyi buraya ekleyin]" kısmını kendi bilgin (link, cevap vb.) ile değiştir, geri kalanı olduğu gibi kalabilir.</p>
   </div>
 

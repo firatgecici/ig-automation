@@ -619,6 +619,11 @@ a.automation-card:hover {
   margin-top: 6px;
 }
 
+.counter-warning {
+  color: var(--color-error-text);
+  font-weight: 600;
+}
+
 .variant-row {
   display: flex;
   gap: 8px;
