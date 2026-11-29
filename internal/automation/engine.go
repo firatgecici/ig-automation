@@ -100,55 +100,67 @@ func (e *Engine) recordSkip(ctx context.Context, commentID int64, status gen.Rep
 }
 
 func (e *Engine) sendPublicReply(ctx context.Context, comment gen.Comment, matched gen.Automation) {
-	if _, err := e.store.ClaimReplyAttempt(ctx, gen.ClaimReplyAttemptParams{
-		CommentID: comment.ID,
-		Channel:   gen.ReplyChannelPublicReply,
-	}); err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			e.log.Error("claim public reply attempt failed", "comment_id", comment.ID, "error", err)
-		}
+	if !e.claimAttempt(ctx, comment.ID, gen.ReplyChannelPublicReply) {
 		return
 	}
+	e.postPublicReply(ctx, comment, matched)
+}
 
+func (e *Engine) sendDM(ctx context.Context, comment gen.Comment, commentCreatedAt time.Time, matched gen.Automation) {
+	if !e.claimAttempt(ctx, comment.ID, gen.ReplyChannelDm) {
+		return
+	}
+	e.deliverDM(ctx, comment, commentCreatedAt, matched)
+}
+
+func (e *Engine) claimAttempt(ctx context.Context, commentID int64, channel gen.ReplyChannel) bool {
+	if _, err := e.store.ClaimReplyAttempt(ctx, gen.ClaimReplyAttemptParams{
+		CommentID: commentID,
+		Channel:   channel,
+	}); err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			e.log.Error("claim reply attempt failed", "comment_id", commentID, "channel", channel, "error", err)
+		}
+		return false
+	}
+	return true
+}
+
+// postPublicReply performs an already-claimed public reply attempt and
+// records its outcome.
+func (e *Engine) postPublicReply(ctx context.Context, comment gen.Comment, matched gen.Automation) gen.ReplyStatus {
 	variantText, err := nextVariant(ctx, e.store, matched.ID)
 	if err != nil {
 		e.log.Error("select reply variant failed", "comment_id", comment.ID, "automation_id", matched.ID, "error", err)
 		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusFailed, err.Error(), "")
-		return
+		return gen.ReplyStatusFailed
 	}
 
 	if err := e.ig.PostCommentReply(ctx, comment.IgCommentID, variantText); err != nil {
 		e.log.Error("post comment reply failed", "comment_id", comment.ID, "error", err)
 		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusFailed, errorDetail(err), "")
-		return
+		return gen.ReplyStatusFailed
 	}
 
 	e.updateOutcome(ctx, comment.ID, gen.ReplyChannelPublicReply, gen.ReplyStatusSent, "", variantText)
+	return gen.ReplyStatusSent
 }
 
-func (e *Engine) sendDM(ctx context.Context, comment gen.Comment, commentCreatedAt time.Time, matched gen.Automation) {
-	if _, err := e.store.ClaimReplyAttempt(ctx, gen.ClaimReplyAttemptParams{
-		CommentID: comment.ID,
-		Channel:   gen.ReplyChannelDm,
-	}); err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			e.log.Error("claim dm attempt failed", "comment_id", comment.ID, "error", err)
-		}
-		return
-	}
-
+// deliverDM performs an already-claimed DM attempt and records its outcome.
+func (e *Engine) deliverDM(ctx context.Context, comment gen.Comment, commentCreatedAt time.Time, matched gen.Automation) gen.ReplyStatus {
 	if !commentCreatedAt.IsZero() && time.Since(commentCreatedAt) > dmWindow {
 		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusSkippedWindowExpired, "", "")
-		return
+		return gen.ReplyStatusSkippedWindowExpired
 	}
 
 	if err := e.ig.SendPrivateReply(ctx, comment.IgCommentID, matched.DmMessage); err != nil {
 		e.log.Error("send private reply failed", "comment_id", comment.ID, "error", err)
 		e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusFailed, errorDetail(err), "")
-		return
+		return gen.ReplyStatusFailed
 	}
 
 	e.updateOutcome(ctx, comment.ID, gen.ReplyChannelDm, gen.ReplyStatusSent, "", matched.DmMessage)
+	return gen.ReplyStatusSent
 }
 
 func (e *Engine) updateOutcome(ctx context.Context, commentID int64, channel gen.ReplyChannel, status gen.ReplyStatus, detail, sentText string) {

@@ -7,6 +7,7 @@ package service
 import (
 	"errors"
 
+	"github.com/firatgecici/ig-automation/internal/automation"
 	"github.com/firatgecici/ig-automation/internal/igclient"
 	"github.com/firatgecici/ig-automation/internal/repo"
 )
@@ -21,9 +22,10 @@ var (
 type Service struct {
 	store     *repo.Store
 	ig        *igclient.Client
+	engine    *automation.Engine
 	accountID int64
 }
 
-func New(store *repo.Store, ig *igclient.Client, accountID int64) *Service {
-	return &Service{store: store, ig: ig, accountID: accountID}
+func New(store *repo.Store, ig *igclient.Client, engine *automation.Engine, accountID int64) *Service {
+	return &Service{store: store, ig: ig, engine: engine, accountID: accountID}
 }

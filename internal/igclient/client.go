@@ -48,7 +48,11 @@ func WithHTTPClient(hc *http.Client) Option {
 
 func NewClient(accessToken string, opts ...Option) *Client {
 	c := &Client{
-		httpClient:  &http.Client{Timeout: 8 * time.Second},
+		// The /messages (private reply) endpoint regularly takes longer than
+		// 8s; at that limit dozens of DMs were recorded as failed with
+		// "Client.Timeout exceeded while awaiting headers", even though Meta
+		// may still have delivered them.
+		httpClient:  &http.Client{Timeout: 30 * time.Second},
 		baseURL:     defaultBaseURL,
 		apiVersion:  defaultAPIVersion,
 		accessToken: accessToken,

@@ -8,6 +8,7 @@ package gen
 import (
 	"context"
 	"database/sql"
+	"time"
 )
 
 const claimReplyAttempt = `-- name: ClaimReplyAttempt :one
@@ -70,6 +71,76 @@ func (q *Queries) ListReplyLogForComment(ctx context.Context, commentID int64) (
 		return nil, err
 	}
 	return items, nil
+}
+
+const listRetryableFailures = `-- name: ListRetryableFailures :many
+SELECT rl.comment_id, rl.channel
+FROM reply_log rl
+JOIN comments c ON c.id = rl.comment_id
+WHERE c.matched_automation_id = $1
+  AND rl.status = 'failed'
+  AND (rl.channel = 'public_reply'
+       OR coalesce(c.comment_created_at, c.received_at) > $2::timestamptz)
+ORDER BY c.received_at
+`
+
+type ListRetryableFailuresParams struct {
+	AutomationID sql.NullInt64 `json:"automation_id"`
+	DmCutoff     time.Time     `json:"dm_cutoff"`
+}
+
+type ListRetryableFailuresRow struct {
+	CommentID int64        `json:"comment_id"`
+	Channel   ReplyChannel `json:"channel"`
+}
+
+func (q *Queries) ListRetryableFailures(ctx context.Context, arg ListRetryableFailuresParams) ([]ListRetryableFailuresRow, error) {
+	rows, err := q.db.QueryContext(ctx, listRetryableFailures, arg.AutomationID, arg.DmCutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRetryableFailuresRow
+	for rows.Next() {
+		var i ListRetryableFailuresRow
+		if err := rows.Scan(&i.CommentID, &i.Channel); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reclaimFailedReply = `-- name: ReclaimFailedReply :execrows
+UPDATE reply_log
+SET status = 'pending', error_detail = NULL, attempted_at = now()
+WHERE comment_id = $1 AND channel = $2 AND status = 'failed'
+  AND attempted_at < $3::timestamptz
+`
+
+type ReclaimFailedReplyParams struct {
+	CommentID    int64        `json:"comment_id"`
+	Channel      ReplyChannel `json:"channel"`
+	FailedBefore time.Time    `json:"failed_before"`
+}
+
+// Flips a failed attempt back to pending atomically; acts as the claim for a
+// retry, so two concurrent retries can't both send the same reply. Only
+// failures recorded before the retry run started qualify, so an overlapping
+// run (e.g. a double click) doesn't immediately re-attempt a failure the
+// other run just produced.
+func (q *Queries) ReclaimFailedReply(ctx context.Context, arg ReclaimFailedReplyParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, reclaimFailedReply, arg.CommentID, arg.Channel, arg.FailedBefore)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const recordReplyOutcomeDirect = `-- name: RecordReplyOutcomeDirect :one

@@ -40,6 +40,18 @@
   {{end}}
 </div>
 
+{{if .RetryNotice}}
+<div class="alert {{if .RetryOK}}alert-success{{else}}alert-error{{end}}">{{.RetryNotice}}</div>
+{{end}}
+
+{{if .Retryable.Attempts}}
+<form method="post" action="/automations/{{.ID}}/retry-failed" class="retry-form"
+      data-confirm="{{.Retryable.Comments}} yoruma ait {{.Retryable.Attempts}} başarısız gönderim (yanıt/DM) tekrar denenecek. Devam edilsin mi?">
+  <button type="submit" class="btn btn-secondary btn-small">↻ Başarısızları tekrar dene ({{.Retryable.Comments}} yorum)</button>
+  <p class="hint">Genel yanıtlar her zaman, DM'ler yalnızca yorumdan sonraki 7 gün içinde tekrar gönderilebilir.</p>
+</form>
+{{end}}
+
 <h2 class="section-heading">Aktivite ({{len .Comments}})</h2>
 {{if not .Comments}}
 <p class="empty-state">Bu otomasyona ait yorum yok.</p>

@@ -7,6 +7,9 @@ RETURNING *;
 -- name: GetCommentByIGCommentID :one
 SELECT * FROM comments WHERE ig_comment_id = $1;
 
+-- name: GetCommentByID :one
+SELECT * FROM comments WHERE id = $1;
+
 -- name: CountSentRepliesForAutomation :one
 SELECT count(*) FROM comments c
 JOIN reply_log rl ON rl.comment_id = c.id

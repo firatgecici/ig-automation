@@ -619,6 +619,10 @@ a.automation-card:hover {
   margin-top: 6px;
 }
 
+.retry-form {
+  margin: var(--spacing) 0;
+}
+
 .counter-warning {
   color: var(--color-error-text);
   font-weight: 600;

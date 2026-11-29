@@ -20,6 +20,7 @@ type Querier interface {
 	DeleteReplyVariantsForAutomation(ctx context.Context, automationID int64) error
 	FindMatchingAutomations(ctx context.Context, arg FindMatchingAutomationsParams) ([]Automation, error)
 	GetAutomationByID(ctx context.Context, id int64) (Automation, error)
+	GetCommentByID(ctx context.Context, id int64) (Comment, error)
 	GetCommentByIGCommentID(ctx context.Context, igCommentID string) (Comment, error)
 	GetIGAccountByID(ctx context.Context, id int64) (IgAccount, error)
 	GetIGAccountByIGUserID(ctx context.Context, igUserID string) (IgAccount, error)
@@ -34,6 +35,13 @@ type Querier interface {
 	ListRecentCommentsWithOutcomes(ctx context.Context, arg ListRecentCommentsWithOutcomesParams) ([]ListRecentCommentsWithOutcomesRow, error)
 	ListReplyLogForComment(ctx context.Context, commentID int64) ([]ReplyLog, error)
 	ListReplyVariantsForAutomation(ctx context.Context, automationID int64) ([]AutomationReplyVariant, error)
+	ListRetryableFailures(ctx context.Context, arg ListRetryableFailuresParams) ([]ListRetryableFailuresRow, error)
+	// Flips a failed attempt back to pending atomically; acts as the claim for a
+	// retry, so two concurrent retries can't both send the same reply. Only
+	// failures recorded before the retry run started qualify, so an overlapping
+	// run (e.g. a double click) doesn't immediately re-attempt a failure the
+	// other run just produced.
+	ReclaimFailedReply(ctx context.Context, arg ReclaimFailedReplyParams) (int64, error)
 	RecordReplyOutcomeDirect(ctx context.Context, arg RecordReplyOutcomeDirectParams) (ReplyLog, error)
 	SetMatchedAutomation(ctx context.Context, arg SetMatchedAutomationParams) error
 	SetNextVariantIndex(ctx context.Context, arg SetNextVariantIndexParams) error

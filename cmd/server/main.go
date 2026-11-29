@@ -62,7 +62,7 @@ func main() {
 	ig := igclient.NewClient(cfg.IGAccessToken)
 	engine := automation.NewEngine(store, ig, log)
 	webhookHandler := webhook.NewHandler(cfg.MetaAppSecret, cfg.WebhookVerifyToken, engine, log)
-	svc := service.New(store, ig, account.ID)
+	svc := service.New(store, ig, engine, account.ID)
 	apiRouter := api.NewRouter(svc, log)
 	webRouter := web.NewRouter(svc, log)
 

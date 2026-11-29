@@ -80,6 +80,29 @@ func (q *Queries) CountSentRepliesForAutomation(ctx context.Context, matchedAuto
 	return count, err
 }
 
+const getCommentByID = `-- name: GetCommentByID :one
+SELECT id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at, commenter_username, commenter_profile_pic FROM comments WHERE id = $1
+`
+
+func (q *Queries) GetCommentByID(ctx context.Context, id int64) (Comment, error) {
+	row := q.db.QueryRowContext(ctx, getCommentByID, id)
+	var i Comment
+	err := row.Scan(
+		&i.ID,
+		&i.IgCommentID,
+		&i.MediaID,
+		&i.CommenterIgUserID,
+		&i.CommentText,
+		&i.MatchedAutomationID,
+		&i.ReceivedAt,
+		&i.CommentCreatedAt,
+		&i.CreatedAt,
+		&i.CommenterUsername,
+		&i.CommenterProfilePic,
+	)
+	return i, err
+}
+
 const getCommentByIGCommentID = `-- name: GetCommentByIGCommentID :one
 SELECT id, ig_comment_id, media_id, commenter_ig_user_id, comment_text, matched_automation_id, received_at, comment_created_at, created_at, commenter_username, commenter_profile_pic FROM comments WHERE ig_comment_id = $1
 `

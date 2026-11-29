@@ -1,7 +1,9 @@
 package web
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -292,7 +294,10 @@ func (h *Handler) listRecipients(w http.ResponseWriter, r *http.Request) {
 
 type automationDetailData struct {
 	automationView
-	Comments []service.CommentOutcome
+	Comments    []service.CommentOutcome
+	Retryable   service.RetryablePending
+	RetryNotice string
+	RetryOK     bool
 }
 
 const detailCommentsLimit = 100
@@ -334,10 +339,66 @@ func (h *Handler) automationDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.render(w, "automation_detail.html", automationDetailData{
+	data := automationDetailData{
 		automationView: view,
 		Comments:       comments,
-	})
+	}
+	if pending, err := h.svc.CountRetryableFailures(r.Context(), id); err == nil {
+		data.Retryable = pending
+	} else {
+		h.log.Warn("count retryable failures failed", "automation_id", id, "error", err)
+	}
+	data.RetryNotice, data.RetryOK = retryNotice(r)
+
+	h.render(w, "automation_detail.html", data)
+}
+
+// retryFailed re-sends an automation's retryable failed replies, then
+// redirects back to the detail page with the outcome in the query string.
+func (h *Handler) retryFailed(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	// Detached from the request so a closed tab can't abort the run midway
+	// and strand already-reclaimed attempts in "pending".
+	res, err := h.svc.RetryFailedReplies(context.WithoutCancel(r.Context()), id)
+	if err != nil {
+		if errors.Is(err, service.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		h.log.Error("retry failed replies failed", "automation_id", id, "error", err)
+		http.Redirect(w, r, fmt.Sprintf("/automations/%d?retry_error=1", id), http.StatusSeeOther)
+		return
+	}
+
+	http.Redirect(w, r, fmt.Sprintf("/automations/%d?retry_sent=%d&retry_failed=%d&retry_skipped=%d",
+		id, res.Sent, res.Failed, res.Skipped), http.StatusSeeOther)
+}
+
+func retryNotice(r *http.Request) (string, bool) {
+	q := r.URL.Query()
+	if q.Get("retry_error") != "" {
+		return "Tekrar deneme sırasında bir hata oluştu, logları kontrol et.", false
+	}
+	if !q.Has("retry_sent") {
+		return "", false
+	}
+	sent, _ := strconv.Atoi(q.Get("retry_sent"))
+	failed, _ := strconv.Atoi(q.Get("retry_failed"))
+	skipped, _ := strconv.Atoi(q.Get("retry_skipped"))
+
+	msg := fmt.Sprintf("Tekrar deneme tamamlandı: %d gönderim başarılı", sent)
+	if failed > 0 {
+		msg += fmt.Sprintf(", %d başarısız", failed)
+	}
+	if skipped > 0 {
+		msg += fmt.Sprintf(", %d DM süresi dolduğu için atlandı", skipped)
+	}
+	return msg + ".", failed == 0
 }
 
 func (h *Handler) backfillProfiles(w http.ResponseWriter, r *http.Request) {

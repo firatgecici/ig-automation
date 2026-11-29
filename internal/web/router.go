@@ -50,6 +50,7 @@ func NewRouter(svc *service.Service, log *slog.Logger) chi.Router {
 	r.Get("/automations/{id}/edit", h.editAutomationForm)
 	r.Post("/automations/{id}/edit", h.updateAutomation)
 	r.Post("/automations/{id}/delete", h.deleteAutomation)
+	r.Post("/automations/{id}/retry-failed", h.retryFailed)
 	r.Get("/comments", h.listComments)
 	r.Get("/recipients", h.listRecipients)
 	r.Post("/admin/backfill-profiles", h.backfillProfiles)
