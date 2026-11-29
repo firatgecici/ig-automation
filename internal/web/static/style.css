@@ -619,6 +619,17 @@ a.automation-card:hover {
   margin-top: 6px;
 }
 
+.token-alert p {
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.token-alert .token-alert-detail {
+  opacity: 0.8;
+  font-size: 0.75rem;
+  word-break: break-word;
+}
+
 .retry-form {
   margin: var(--spacing) 0;
 }

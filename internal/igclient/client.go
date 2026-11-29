@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,13 +24,44 @@ const (
 )
 
 type Client struct {
-	httpClient  *http.Client
-	baseURL     string
-	apiVersion  string
-	accessToken string
+	httpClient *http.Client
+	baseURL    string
+	apiVersion string
+
+	tokenMu        sync.RWMutex
+	accessToken    string
+	onInvalidToken func(error)
 
 	selfIDMu sync.Mutex
 	selfID   string
+}
+
+func (c *Client) token() string {
+	c.tokenMu.RLock()
+	defer c.tokenMu.RUnlock()
+	return c.accessToken
+}
+
+// SetAccessToken swaps the token used by all subsequent calls, so a
+// refreshed token takes effect without restarting the process.
+func (c *Client) SetAccessToken(token string) {
+	c.tokenMu.Lock()
+	defer c.tokenMu.Unlock()
+	c.accessToken = token
+}
+
+// OnInvalidToken registers a callback invoked whenever Meta rejects a call
+// because the access token is invalid or expired (OAuthException code 190).
+// Must be set before the client is used concurrently.
+func (c *Client) OnInvalidToken(fn func(error)) {
+	c.onInvalidToken = fn
+}
+
+// IsInvalidToken reports whether err is Meta rejecting the access token itself
+// (expired, revoked, password changed), as opposed to a per-request failure.
+func IsInvalidToken(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && apiErr.Code == 190
 }
 
 type Option func(*Client)
@@ -72,7 +104,7 @@ func (c *Client) endpoint(path string) string {
 func (c *Client) PostCommentReply(ctx context.Context, igCommentID, message string) error {
 	form := url.Values{}
 	form.Set("message", message)
-	form.Set("access_token", c.accessToken)
+	form.Set("access_token", c.token())
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint(igCommentID+"/replies"), bytes.NewBufferString(form.Encode()))
 	if err != nil {
@@ -100,7 +132,7 @@ func (c *Client) SendPrivateReply(ctx context.Context, igCommentID, message stri
 		return err
 	}
 
-	u := c.endpoint(igUserID+"/messages") + "?access_token=" + url.QueryEscape(c.accessToken)
+	u := c.endpoint(igUserID+"/messages") + "?access_token=" + url.QueryEscape(c.token())
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(body))
 	if err != nil {
 		return err
@@ -126,7 +158,7 @@ type User struct {
 func (c *Client) GetUser(ctx context.Context, userID string) (User, error) {
 	q := url.Values{}
 	q.Set("fields", "username,name,profile_pic")
-	q.Set("access_token", c.accessToken)
+	q.Set("access_token", c.token())
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint(userID)+"?"+q.Encode(), nil)
 	if err != nil {
@@ -174,7 +206,7 @@ func (c *Client) SelfID(ctx context.Context) (string, error) {
 		return c.selfID, nil
 	}
 
-	u := c.endpoint("me") + "?fields=id&access_token=" + url.QueryEscape(c.accessToken)
+	u := c.endpoint("me") + "?fields=id&access_token=" + url.QueryEscape(c.token())
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return "", err
@@ -197,7 +229,7 @@ func (c *Client) SelfID(ctx context.Context) (string, error) {
 func (c *Client) GetMedia(ctx context.Context, mediaID string) (Media, error) {
 	q := url.Values{}
 	q.Set("fields", "id,caption,media_type,media_url,thumbnail_url,timestamp,permalink")
-	q.Set("access_token", c.accessToken)
+	q.Set("access_token", c.token())
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint(mediaID)+"?"+q.Encode(), nil)
 	if err != nil {
@@ -222,7 +254,7 @@ func (c *Client) ListMedia(ctx context.Context, after string) ([]Media, string, 
 
 	q := url.Values{}
 	q.Set("fields", "id,caption,media_type,media_url,thumbnail_url,timestamp,permalink")
-	q.Set("access_token", c.accessToken)
+	q.Set("access_token", c.token())
 	if after != "" {
 		q.Set("after", after)
 	}
@@ -239,6 +271,45 @@ func (c *Client) ListMedia(ctx context.Context, after string) ([]Media, string, 
 	return resp.Data, resp.Paging.Cursors.After, nil
 }
 
+// CheckToken makes a minimal authenticated call to confirm Meta still
+// accepts the current token. Unlike SelfID it never uses a cached result.
+// GET /{version}/me
+func (c *Client) CheckToken(ctx context.Context) error {
+	u := c.endpoint("me") + "?fields=id&access_token=" + url.QueryEscape(c.token())
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return err
+	}
+	return c.do(req, nil)
+}
+
+// RefreshToken extends the current long-lived token by another ~60 days and
+// returns the token to use from now on plus its lifetime. Meta only accepts
+// tokens that are at least 24h old and not yet expired.
+// GET /refresh_access_token (unversioned)
+func (c *Client) RefreshToken(ctx context.Context) (string, time.Duration, error) {
+	q := url.Values{}
+	q.Set("grant_type", "ig_refresh_token")
+	q.Set("access_token", c.token())
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/refresh_access_token?"+q.Encode(), nil)
+	if err != nil {
+		return "", 0, err
+	}
+
+	var resp struct {
+		AccessToken string `json:"access_token"`
+		ExpiresIn   int64  `json:"expires_in"`
+	}
+	if err := c.do(req, &resp); err != nil {
+		return "", 0, err
+	}
+	if resp.AccessToken == "" || resp.ExpiresIn <= 0 {
+		return "", 0, fmt.Errorf("igclient: refresh returned no token or expiry")
+	}
+	return resp.AccessToken, time.Duration(resp.ExpiresIn) * time.Second, nil
+}
+
 func (c *Client) do(req *http.Request, out any) error {
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -252,7 +323,11 @@ func (c *Client) do(req *http.Request, out any) error {
 	}
 
 	if resp.StatusCode >= 300 {
-		return newAPIError(resp.StatusCode, body)
+		apiErr := newAPIError(resp.StatusCode, body)
+		if c.onInvalidToken != nil && IsInvalidToken(apiErr) {
+			c.onInvalidToken(apiErr)
+		}
+		return apiErr
 	}
 
 	if out != nil {

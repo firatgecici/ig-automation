@@ -10,8 +10,49 @@ import (
 	"database/sql"
 )
 
+const adoptIGAccountToken = `-- name: AdoptIGAccountToken :one
+INSERT INTO ig_accounts (ig_user_id, access_token, seeded_token_hash, token_obtained_at)
+VALUES ($1, $2, $3, now())
+ON CONFLICT (ig_user_id) DO UPDATE
+    SET access_token = EXCLUDED.access_token,
+        seeded_token_hash = EXCLUDED.seeded_token_hash,
+        token_obtained_at = now(),
+        token_expires_at = NULL,
+        token_error = NULL,
+        updated_at = now()
+RETURNING id, ig_user_id, username, display_name, access_token, token_expires_at, created_at, updated_at, seeded_token_hash, token_obtained_at, token_checked_at, token_error
+`
+
+type AdoptIGAccountTokenParams struct {
+	IgUserID        string         `json:"ig_user_id"`
+	AccessToken     string         `json:"access_token"`
+	SeededTokenHash sql.NullString `json:"seeded_token_hash"`
+}
+
+// Takes the env-provided token as the account's current token. Its real
+// expiry is unknown until the first refresh, so token_expires_at is cleared.
+func (q *Queries) AdoptIGAccountToken(ctx context.Context, arg AdoptIGAccountTokenParams) (IgAccount, error) {
+	row := q.db.QueryRowContext(ctx, adoptIGAccountToken, arg.IgUserID, arg.AccessToken, arg.SeededTokenHash)
+	var i IgAccount
+	err := row.Scan(
+		&i.ID,
+		&i.IgUserID,
+		&i.Username,
+		&i.DisplayName,
+		&i.AccessToken,
+		&i.TokenExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SeededTokenHash,
+		&i.TokenObtainedAt,
+		&i.TokenCheckedAt,
+		&i.TokenError,
+	)
+	return i, err
+}
+
 const getIGAccountByID = `-- name: GetIGAccountByID :one
-SELECT id, ig_user_id, username, display_name, access_token, token_expires_at, created_at, updated_at FROM ig_accounts WHERE id = $1
+SELECT id, ig_user_id, username, display_name, access_token, token_expires_at, created_at, updated_at, seeded_token_hash, token_obtained_at, token_checked_at, token_error FROM ig_accounts WHERE id = $1
 `
 
 func (q *Queries) GetIGAccountByID(ctx context.Context, id int64) (IgAccount, error) {
@@ -26,12 +67,16 @@ func (q *Queries) GetIGAccountByID(ctx context.Context, id int64) (IgAccount, er
 		&i.TokenExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SeededTokenHash,
+		&i.TokenObtainedAt,
+		&i.TokenCheckedAt,
+		&i.TokenError,
 	)
 	return i, err
 }
 
 const getIGAccountByIGUserID = `-- name: GetIGAccountByIGUserID :one
-SELECT id, ig_user_id, username, display_name, access_token, token_expires_at, created_at, updated_at FROM ig_accounts WHERE ig_user_id = $1
+SELECT id, ig_user_id, username, display_name, access_token, token_expires_at, created_at, updated_at, seeded_token_hash, token_obtained_at, token_checked_at, token_error FROM ig_accounts WHERE ig_user_id = $1
 `
 
 func (q *Queries) GetIGAccountByIGUserID(ctx context.Context, igUserID string) (IgAccount, error) {
@@ -46,12 +91,16 @@ func (q *Queries) GetIGAccountByIGUserID(ctx context.Context, igUserID string) (
 		&i.TokenExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SeededTokenHash,
+		&i.TokenObtainedAt,
+		&i.TokenCheckedAt,
+		&i.TokenError,
 	)
 	return i, err
 }
 
 const listIGAccounts = `-- name: ListIGAccounts :many
-SELECT id, ig_user_id, username, display_name, access_token, token_expires_at, created_at, updated_at FROM ig_accounts ORDER BY id
+SELECT id, ig_user_id, username, display_name, access_token, token_expires_at, created_at, updated_at, seeded_token_hash, token_obtained_at, token_checked_at, token_error FROM ig_accounts ORDER BY id
 `
 
 func (q *Queries) ListIGAccounts(ctx context.Context) ([]IgAccount, error) {
@@ -72,6 +121,10 @@ func (q *Queries) ListIGAccounts(ctx context.Context) ([]IgAccount, error) {
 			&i.TokenExpiresAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SeededTokenHash,
+			&i.TokenObtainedAt,
+			&i.TokenCheckedAt,
+			&i.TokenError,
 		); err != nil {
 			return nil, err
 		}
@@ -86,44 +139,34 @@ func (q *Queries) ListIGAccounts(ctx context.Context) ([]IgAccount, error) {
 	return items, nil
 }
 
-const upsertIGAccount = `-- name: UpsertIGAccount :one
-INSERT INTO ig_accounts (ig_user_id, username, display_name, access_token, token_expires_at)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (ig_user_id) DO UPDATE
-    SET access_token = EXCLUDED.access_token,
-        username = EXCLUDED.username,
-        display_name = EXCLUDED.display_name,
-        token_expires_at = EXCLUDED.token_expires_at,
-        updated_at = now()
-RETURNING id, ig_user_id, username, display_name, access_token, token_expires_at, created_at, updated_at
+const setIGAccountTokenHealth = `-- name: SetIGAccountTokenHealth :exec
+UPDATE ig_accounts SET token_error = $2, token_checked_at = now() WHERE id = $1
 `
 
-type UpsertIGAccountParams struct {
-	IgUserID       string         `json:"ig_user_id"`
-	Username       sql.NullString `json:"username"`
-	DisplayName    sql.NullString `json:"display_name"`
-	AccessToken    string         `json:"access_token"`
-	TokenExpiresAt sql.NullTime   `json:"token_expires_at"`
+type SetIGAccountTokenHealthParams struct {
+	ID         int64          `json:"id"`
+	TokenError sql.NullString `json:"token_error"`
 }
 
-func (q *Queries) UpsertIGAccount(ctx context.Context, arg UpsertIGAccountParams) (IgAccount, error) {
-	row := q.db.QueryRowContext(ctx, upsertIGAccount,
-		arg.IgUserID,
-		arg.Username,
-		arg.DisplayName,
-		arg.AccessToken,
-		arg.TokenExpiresAt,
-	)
-	var i IgAccount
-	err := row.Scan(
-		&i.ID,
-		&i.IgUserID,
-		&i.Username,
-		&i.DisplayName,
-		&i.AccessToken,
-		&i.TokenExpiresAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+func (q *Queries) SetIGAccountTokenHealth(ctx context.Context, arg SetIGAccountTokenHealthParams) error {
+	_, err := q.db.ExecContext(ctx, setIGAccountTokenHealth, arg.ID, arg.TokenError)
+	return err
+}
+
+const updateIGAccountToken = `-- name: UpdateIGAccountToken :exec
+UPDATE ig_accounts
+SET access_token = $2, token_expires_at = $3, token_obtained_at = now(),
+    token_checked_at = now(), token_error = NULL, updated_at = now()
+WHERE id = $1
+`
+
+type UpdateIGAccountTokenParams struct {
+	ID             int64        `json:"id"`
+	AccessToken    string       `json:"access_token"`
+	TokenExpiresAt sql.NullTime `json:"token_expires_at"`
+}
+
+func (q *Queries) UpdateIGAccountToken(ctx context.Context, arg UpdateIGAccountTokenParams) error {
+	_, err := q.db.ExecContext(ctx, updateIGAccountToken, arg.ID, arg.AccessToken, arg.TokenExpiresAt)
+	return err
 }

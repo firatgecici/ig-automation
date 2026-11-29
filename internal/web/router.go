@@ -6,11 +6,13 @@
 package web
 
 import (
+	"context"
 	"embed"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -30,7 +32,8 @@ type Handler struct {
 }
 
 func NewRouter(svc *service.Service, log *slog.Logger) chi.Router {
-	h := &Handler{svc: svc, log: log, pages: parseTemplates()}
+	h := &Handler{svc: svc, log: log}
+	h.pages = parseTemplates(template.FuncMap{"igTokenError": h.igTokenError})
 
 	staticFiles, err := fs.Sub(staticFS, "static")
 	if err != nil {
@@ -58,13 +61,27 @@ func NewRouter(svc *service.Service, log *slog.Logger) chi.Router {
 	return r
 }
 
-func parseTemplates() map[string]*template.Template {
+func parseTemplates(extra template.FuncMap) map[string]*template.Template {
 	pages := map[string]*template.Template{}
 	names := []string{"automations_list.html", "automation_form.html", "automation_detail.html", "comments_list.html", "recipients_list.html"}
 	for _, name := range names {
 		pages[name] = template.Must(
-			template.New("layout.html").Funcs(funcMap).ParseFS(templatesFS, "templates/layout.html", "templates/"+name),
+			template.New("layout.html").Funcs(funcMap).Funcs(extra).ParseFS(templatesFS, "templates/layout.html", "templates/"+name),
 		)
 	}
 	return pages
+}
+
+// igTokenError backs the layout-wide alert shown while Meta is rejecting the
+// Instagram access token. A lookup failure hides the alert rather than
+// breaking every page render.
+func (h *Handler) igTokenError() string {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	msg, err := h.svc.IGTokenError(ctx)
+	if err != nil {
+		h.log.Warn("load ig token status failed", "error", err)
+		return ""
+	}
+	return msg
 }

@@ -10,6 +10,9 @@ import (
 )
 
 type Querier interface {
+	// Takes the env-provided token as the account's current token. Its real
+	// expiry is unknown until the first refresh, so token_expires_at is cleared.
+	AdoptIGAccountToken(ctx context.Context, arg AdoptIGAccountTokenParams) (IgAccount, error)
 	ClaimComment(ctx context.Context, arg ClaimCommentParams) (Comment, error)
 	ClaimReplyAttempt(ctx context.Context, arg ClaimReplyAttemptParams) (ReplyLog, error)
 	CountDMRecipients(ctx context.Context) (int64, error)
@@ -43,13 +46,14 @@ type Querier interface {
 	// other run just produced.
 	ReclaimFailedReply(ctx context.Context, arg ReclaimFailedReplyParams) (int64, error)
 	RecordReplyOutcomeDirect(ctx context.Context, arg RecordReplyOutcomeDirectParams) (ReplyLog, error)
+	SetIGAccountTokenHealth(ctx context.Context, arg SetIGAccountTokenHealthParams) error
 	SetMatchedAutomation(ctx context.Context, arg SetMatchedAutomationParams) error
 	SetNextVariantIndex(ctx context.Context, arg SetNextVariantIndexParams) error
 	SoftDeleteAutomation(ctx context.Context, id int64) error
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
 	UpdateCommenterProfileForUserID(ctx context.Context, arg UpdateCommenterProfileForUserIDParams) error
+	UpdateIGAccountToken(ctx context.Context, arg UpdateIGAccountTokenParams) error
 	UpdateReplyOutcome(ctx context.Context, arg UpdateReplyOutcomeParams) error
-	UpsertIGAccount(ctx context.Context, arg UpsertIGAccountParams) (IgAccount, error)
 }
 
 var _ Querier = (*Queries)(nil)

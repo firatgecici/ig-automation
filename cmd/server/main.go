@@ -15,8 +15,8 @@ import (
 	"github.com/firatgecici/ig-automation/internal/automation"
 	"github.com/firatgecici/ig-automation/internal/config"
 	"github.com/firatgecici/ig-automation/internal/db"
-	"github.com/firatgecici/ig-automation/internal/db/gen"
 	"github.com/firatgecici/ig-automation/internal/igclient"
+	"github.com/firatgecici/ig-automation/internal/igtoken"
 	"github.com/firatgecici/ig-automation/internal/logging"
 	"github.com/firatgecici/ig-automation/internal/repo"
 	"github.com/firatgecici/ig-automation/internal/service"
@@ -52,14 +52,17 @@ func main() {
 	}
 
 	store := repo.NewStore(sqlDB)
-	account, err := seedIGAccount(store, cfg)
+	account, err := igtoken.Bootstrap(context.Background(), store, cfg.IGAccountID, cfg.IGAccessToken, log)
 	if err != nil {
-		log.Error("ig account seed failed", "error", err)
+		log.Error("ig account bootstrap failed", "error", err)
 		os.Exit(1)
 	}
-	log.Info("ig account seeded", "ig_account_id", account.IgUserID)
+	log.Info("ig account ready", "ig_account_id", account.IgUserID)
 
-	ig := igclient.NewClient(cfg.IGAccessToken)
+	ig := igclient.NewClient(account.AccessToken)
+	tokenManager := igtoken.NewManager(store, ig, account.ID, log)
+	go tokenManager.Run(context.Background())
+
 	engine := automation.NewEngine(store, ig, log)
 	webhookHandler := webhook.NewHandler(cfg.MetaAppSecret, cfg.WebhookVerifyToken, engine, log)
 	svc := service.New(store, ig, engine, account.ID)
@@ -89,11 +92,4 @@ func main() {
 		log.Error("server exited", "error", err)
 		os.Exit(1)
 	}
-}
-
-func seedIGAccount(store *repo.Store, cfg config.Config) (gen.IgAccount, error) {
-	return store.UpsertIGAccount(context.Background(), gen.UpsertIGAccountParams{
-		IgUserID:    cfg.IGAccountID,
-		AccessToken: cfg.IGAccessToken,
-	})
 }

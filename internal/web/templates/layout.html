@@ -31,6 +31,13 @@
   </div>
 </header>
 <main class="container">
+{{with igTokenError}}
+<div class="alert alert-error token-alert">
+  <strong>Instagram bağlantısı çalışmıyor — yanıtlar ve DM'ler şu an gönderilemiyor.</strong>
+  <p>Meta App Dashboard → API setup with Instagram login → <em>Generate access tokens</em> bölümünden hesabın yanındaki "Generate token" ile yeni token üret ve <code>.env</code>'deki <code>IG_ACCESS_TOKEN</code>'a yazıp uygulamayı yeniden başlat. Sonrasında kaçan gönderimleri otomasyon sayfasındaki "Başarısızları tekrar dene" ile gönderebilirsin.</p>
+  <p class="token-alert-detail">{{.}}</p>
+</div>
+{{end}}
 {{template "content" .}}
 </main>
 <script src="/static/app.js"></script>

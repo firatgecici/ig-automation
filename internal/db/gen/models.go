@@ -138,14 +138,18 @@ type Comment struct {
 }
 
 type IgAccount struct {
-	ID             int64          `json:"id"`
-	IgUserID       string         `json:"ig_user_id"`
-	Username       sql.NullString `json:"username"`
-	DisplayName    sql.NullString `json:"display_name"`
-	AccessToken    string         `json:"access_token"`
-	TokenExpiresAt sql.NullTime   `json:"token_expires_at"`
-	CreatedAt      time.Time      `json:"created_at"`
-	UpdatedAt      time.Time      `json:"updated_at"`
+	ID              int64          `json:"id"`
+	IgUserID        string         `json:"ig_user_id"`
+	Username        sql.NullString `json:"username"`
+	DisplayName     sql.NullString `json:"display_name"`
+	AccessToken     string         `json:"access_token"`
+	TokenExpiresAt  sql.NullTime   `json:"token_expires_at"`
+	CreatedAt       time.Time      `json:"created_at"`
+	UpdatedAt       time.Time      `json:"updated_at"`
+	SeededTokenHash sql.NullString `json:"seeded_token_hash"`
+	TokenObtainedAt sql.NullTime   `json:"token_obtained_at"`
+	TokenCheckedAt  sql.NullTime   `json:"token_checked_at"`
+	TokenError      sql.NullString `json:"token_error"`
 }
 
 type ReplyLog struct {

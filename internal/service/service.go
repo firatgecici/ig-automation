@@ -5,6 +5,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 
 	"github.com/firatgecici/ig-automation/internal/automation"
@@ -28,4 +29,14 @@ type Service struct {
 
 func New(store *repo.Store, ig *igclient.Client, engine *automation.Engine, accountID int64) *Service {
 	return &Service{store: store, ig: ig, engine: engine, accountID: accountID}
+}
+
+// IGTokenError returns the last recorded Instagram token failure for this
+// account, or "" while the token is healthy.
+func (s *Service) IGTokenError(ctx context.Context) (string, error) {
+	acct, err := s.store.GetIGAccountByID(ctx, s.accountID)
+	if err != nil {
+		return "", err
+	}
+	return acct.TokenError.String, nil
 }
